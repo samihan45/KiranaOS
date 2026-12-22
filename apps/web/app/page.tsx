@@ -52,14 +52,14 @@ const words: Row = {
 };
 async function request(path: string, data?: Row) {
   const res = await fetch(base + "/api/" + path, {
-    method: data ? "POST" : "GET",
+    signal: AbortSignal.timeout(20000),method: data ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + sessionStorage.token,
       "Content-Type": "application/json",
     },
     body: data ? JSON.stringify(data) : undefined,
   });
-  const result = await res.json();
+  const result = await res.json().catch(()=>({message:"Service unavailable. Please retry."}));
 if(res.status===401&&sessionStorage.token&&path!=="login"){sessionStorage.removeItem("token");location.reload()}
   if (!res.ok) throw Error(result.message || "Try again later");
   return result;
