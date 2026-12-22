@@ -257,9 +257,9 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
   );
-  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const [sort,orderBy]=useState("");const matching = products.filter(
+  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const [sort,orderBy]=useState("");const [available,availability]=useState(false);const matching = products.filter(
     (p) =>
-      (cat === "All" ||
+      (!available||page==="Inventory"||p.qty>0&&(!p.expiry||Date.parse(p.expiry)>Date.now()))&&(cat === "All" ||
         cat === p.category ||
         (cat === "For you" && data?.suggestions.includes(p.sku)) ||
         (cat === "Buy again" && history.has(p.sku)) ||
@@ -519,7 +519,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                       </div>
                     </div>
                   )}
-<div className="row">{finder}<select aria-label="Sort products" value={sort} onChange={e=>orderBy(e.target.value)}><option value="">Default order</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name A–Z</option></select></div><div className="chips">
+<div className="row">{finder}<select aria-label="Sort products" value={sort} onChange={e=>orderBy(e.target.value)}><option value="">Default order</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name A–Z</option></select></div><div className="chips"><button aria-pressed={available} className={available?"active":""} onClick={()=>availability(!available)}>In stock</button>
                     {[
                       "All",
                       ...(customer ? ["For you", "Saved", "Buy again"] : []),
