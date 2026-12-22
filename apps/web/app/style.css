@@ -633,3 +633,13 @@ summary b {
     flex-wrap: wrap;
   }
 }
+.chips button {
+  flex: 0 0 auto;
+}
+.chips {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.chips button:focus-visible {
+  outline-offset: -3px;
+}
