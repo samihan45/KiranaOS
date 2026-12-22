@@ -161,3 +161,8 @@ test("cashier and customer financial visibility",async()=>{for(const role of ['c
 test("duplicate basket lines cannot bypass quantity limits",async()=>{const item={sku:'8900000000000',qty:60};assert.equal((await call('sales',await sign('cashier'),{id:randomUUID(),payment:'Cash',items:[item,item]})).status,400)});
 
 test("online buyers cannot grant themselves manual discounts",async()=>{const t=await sign('customer');for(const extra of [{discount:40},{reserve:true},{payment:'Cash'},{coupon:'UNKNOWN'}])assert.equal((await call('sales',t,{id:randomUUID(),items:[{sku:'8900000000000',qty:1}],address:'Example Lane',payment:'COD',...extra})).status,400)});
+
+test("expired goods cannot be sold or transferred",async()=>{const t=await sign("owner"),sku=randomUUID().slice(0,12)
+await call('stock',t,{sku,name:'Old',category:'Milk',price:100,expiry:'2000-01-01',qty:4})
+assert.equal((await call('sales',t,{id:randomUUID(),payment:'Cash',items:[{sku,qty:1}]})).status,409)
+assert.equal((await call('stock',t,{sku,target:2,qty:1})).status,400)});
