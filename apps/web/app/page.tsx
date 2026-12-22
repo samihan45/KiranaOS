@@ -591,7 +591,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                   <h3>
                     <ShoppingBag /> {customer ? "Your basket" : "Current bill"}
                   </h3>
-                  {!selected.length && <p>Add an item to start.</p>}
+                  {selected.length>0&&<section>{selected.reduce((a,p)=>a+cart[p.sku],0)} units<button onClick={()=>{if(confirm("Clear this basket?")){fill({});discount(0);code("");key.current=""}}}>Clear</button></section>}{!selected.length && <p>Add an item to start.</p>}
                   {selected.map((p) => (
                     <section key={p.sku}>
                       <b>
