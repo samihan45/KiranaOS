@@ -257,14 +257,14 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
   );
-  const matching = products.filter(
+  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const matching = products.filter(
     (p) =>
       (cat === "All" ||
         cat === p.category ||
         (cat === "For you" && data?.suggestions.includes(p.sku)) ||
         (cat === "Buy again" && history.has(p.sku)) ||
         (cat === "Saved" && stars.includes(p.sku))) &&
-      (p.name + " " + p.sku).toLowerCase().includes(q.toLowerCase()) &&
+      normalize(p.name+" "+p.sku).includes(normalize(q)) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
   const brand = (
