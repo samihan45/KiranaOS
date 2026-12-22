@@ -284,9 +284,11 @@ class Api {
                   s.org === stores.find((a) => a.id === branch)?.org,
               ),
           );
-          await t.stock.update({
-            where: { branch_sku: { branch: target, sku } },
-            data: { qty: { increment: qty } },
+          const dest=await t.stock.findUniqueOrThrow({where:{branch_sku:{branch:target,sku}}})
+if(dest.name!==item?.name)throw new BadRequestException("Destination SKU mismatch")
+await t.stock.update({
+where:{branch_sku:{branch:target,sku}},
+data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.expiry)?item.expiry:undefined},
           });
           await t.event.create({
             data: {
