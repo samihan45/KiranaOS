@@ -534,7 +534,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                       </button>
                     ))}
                   </div>
-                  <div className="grid">
+                  <small role="status">{matching.length} matches</small><div className="grid">
                     {matching.slice(0,limit).map((p) => {
                       const expired =
                         p.expiry && Date.parse(p.expiry) < Date.now();
@@ -582,7 +582,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                       );
                     })}
                   </div>
-                  {!matching.length && <p>No products found.</p>}
+                  {!matching.length && <article>No products found.<button onClick={()=>{filter("All");search("");availability(false)}}>Reset filters</button></article>}
                   {matching.length > limit && (
                     <button onClick={()=>more(n=>n+40)}>Show more · {matching.length-limit} remaining</button>
                   )}
