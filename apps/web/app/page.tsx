@@ -257,7 +257,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
   );
-  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const matching = products.filter(
+  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const matching = products.filter(
     (p) =>
       (cat === "All" ||
         cat === p.category ||
@@ -535,7 +535,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                     ))}
                   </div>
                   <div className="grid">
-                    {matching.slice(0, 100).map((p) => {
+                    {matching.slice(0,limit).map((p) => {
                       const expired =
                         p.expiry && Date.parse(p.expiry) < Date.now();
                       return (
@@ -583,8 +583,8 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                     })}
                   </div>
                   {!matching.length && <p>No products found.</p>}
-                  {matching.length > 100 && (
-                    <p>Showing 100 items. Choose a category to see more.</p>
+                  {matching.length > limit && (
+                    <button onClick={()=>more(n=>n+40)}>Show more · {matching.length-limit} remaining</button>
                   )}
                 </section>
                 <article className="basket">
