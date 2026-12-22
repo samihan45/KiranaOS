@@ -1142,7 +1142,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             )}
             {page === "Users" && (
               <article>
-                {data.users.map((u: Row) => (
+                <input type="search" value={q} onChange={e=>search(e.target.value)} aria-label="Search accounts" placeholder="Username or role"/>{data.users.filter((u:Row)=>(u.id+" "+u.role).includes(q.trim().toLowerCase())).map((u: Row) => (
                   <section key={u.id}>
                     {u.id} · {u.role}
                     <button
