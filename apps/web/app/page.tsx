@@ -1235,7 +1235,7 @@ function Overview({
   events: Row[];
 }) {
   const [span, range] = useState(30);
-  const [horizon,plan]=useState(7);const chart = a.chart.slice(-span);
+  const [horizon,plan]=useState(7);const [metric,measure]=useState("sales");const chart = a.chart.slice(-span);
   const restock = products
     .map(
       (p) =>
@@ -1267,8 +1267,8 @@ function Overview({
       <div className="pair">
         <article>
           <section>
-            <h3>Revenue · ₹</h3>
-            <select value={span} onChange={(e) => range(+e.target.value)}>
+            <div className="row">{["sales","orders"].map(m=><button key={m} className={metric===m?"active":""} onClick={()=>measure(m)}>{m==="sales"?"Revenue · ₹":"Orders"}</button>)}</div>
+            <select aria-label="Chart period" value={span} onChange={(e) => range(+e.target.value)}>
               <option value="7">7 days</option>
               <option value="30">30 days</option>
             </select>
@@ -1283,7 +1283,7 @@ function Overview({
               <Tooltip />
               <Area
                 type="monotone"
-                dataKey="sales"
+                dataKey={metric}
                 fill="#61da9c"
                 stroke="#059669"
                 strokeWidth={3}
