@@ -1,8 +1,19 @@
 import unittest
-from main import analyse, forecast
+from main import analyse, forecast, Bill, Item
+from datetime import datetime, timedelta, timezone
+
+
+def bill(days_ago=0, total=1200, names=("Tea",)):
+    day = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    return Bill(day=str(day - timedelta(days=days_ago)), total=total, tax=100,
+                channel="Cash", actor="counter",
+                items=[Item(name=n, price=600, qty=2, cost=400) for n in names])
 
 
 class TestAnalytics(unittest.TestCase):
+    def test_gross_margin(self):
+        self.assertEqual(analyse([bill()])["margin"], 300)
+
     def test_constant(self):
         self.assertEqual(forecast([1200]*40), (1200, 0))
 
