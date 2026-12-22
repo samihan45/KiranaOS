@@ -27,3 +27,6 @@ class TestAnalytics(unittest.TestCase):
         result = analyse([bill(29), bill(30), bill(366)])
         self.assertEqual(result["units"]["Tea"], 2)
         self.assertEqual(result["channels"]["Cash"], 2400)
+
+    def test_weighted_average(self):
+        self.assertEqual(analyse([bill(), bill(), bill(1, 3000)])["average"], 1800)
