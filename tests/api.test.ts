@@ -14,10 +14,10 @@ async function call(path: string, token = "", body?: any) {
   });
   return { status: res.status, data: await res.json() };
 }
-async function sign(id: string) {
+const sessions=new Map<string,string>();async function sign(id: string) {if(sessions.has(id))return sessions.get(id)!;
   const r = await call("login", "", { id, password: "Kirana@2026" });
   assert.equal(r.status, 201);
-  return r.data.token;
+  sessions.set(id,r.data.token);return r.data.token as string;
 }
 test("inclusive tax after discount", () =>
   assert.deepEqual(amounts([{ tax: 5, price: 10500, qty: 2 }], 10), {
