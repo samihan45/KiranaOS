@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npx prisma generate && npm run lint
+      - run: docker compose up --build --wait
+      - run: docker compose exec -T api npm test
+      - run: docker compose exec -T ml python - < apps/ml/test_main.py
+      - run: npx playwright install --with-deps chromium && node tests/browser.cjs
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
