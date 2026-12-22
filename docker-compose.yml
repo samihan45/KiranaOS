@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kirana
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localdemo}
+      POSTGRES_DB: kirana
+    volumes:
+      - kirana:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kirana"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+  ml:
+    build: apps/ml
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DATABASE_URL: postgresql://kirana:${DB_PASSWORD:-localdemo}@db:5432/kirana
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO: ${DEMO:-true}
+      ML_URL: http://ml:8000
+      REDIS_HOST: redis
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  kirana:
