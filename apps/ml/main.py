@@ -2,7 +2,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sklearn.ensemble import RandomForestRegressor, IsolationForest
 from sklearn.cluster import KMeans
 from threadpoolctl import threadpool_limits
@@ -12,15 +12,15 @@ app = FastAPI(title="KiranaOS retail analytics")
 
 class Item(BaseModel):
     name: str
-    price: int
-    qty: int
-    cost: int
+    price: int = Field(gt=0)
+    qty: int = Field(gt=0)
+    cost: int = Field(ge=0)
 
 
 class Bill(BaseModel):
     day: str
-    total: int
-    tax: int
+    total: int = Field(ge=0)
+    tax: int = Field(ge=0)
     actor: str
     channel: str
     items: list[Item]
