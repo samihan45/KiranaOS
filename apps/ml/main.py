@@ -75,5 +75,6 @@ def analyse(rows: list[Bill]):
             anomalies = [d for d, flag in zip(days[-len(series)-1:-1], flags) if flag < 0]
         expected, mae = forecast(series)
     return dict(chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
+                average=round(sum(daily.values()) / max(1, sum(volume.values()))),
                 margin=margin, channels=channels, segments=segments, anomalies=anomalies,
                 pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
