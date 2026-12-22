@@ -587,7 +587,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                     <button onClick={()=>more(n=>n+40)}>Show more · {matching.length-limit} remaining</button>
                   )}
                 </section>
-                <article className="basket">
+                {total>0&&<button className="quick primary" onClick={()=>document.getElementById("basket")?.scrollIntoView({block:"start"})}>View basket · {money(total)}</button>}<article id="basket" className="basket">
                   <h3>
                     <ShoppingBag /> {customer ? "Your basket" : "Current bill"}
                   </h3>
