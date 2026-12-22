@@ -1260,7 +1260,7 @@ function Overview({
         ].map(([k, v]) => (
           <article key={k}>
             <small>{k}</small>
-            <strong>{v}</strong>
+            <strong>{v}</strong>{k==="Sales today"&&<small>{a.growth==null?"No prior week":(a.growth>0?"+":"")+a.growth+"% · 7 days vs prior 7"}</small>}{k==="Gross profit · 366d"&&<small>Avg bill {money(a.average)}</small>}{k==="Expected today¹"&&<small>Based on completed days</small>}{k==="Low stock"&&<small>Below 10 units</small>}
           </article>
         ))}
       </div>
