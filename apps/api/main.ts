@@ -261,11 +261,11 @@ class Api {
       .object({
         sku: z.string().trim().min(1).max(32),
         qty: z.int().min(-10000).max(10000),
-        target: z.int().optional(),
+        target: z.int().positive().optional(),
         price: z.int().positive().max(10000000).optional(),
         cost: z.int().nonnegative().max(10000000).optional(),
-        category: z.string().min(1).max(40).optional(),
-        name: z.string().min(1).max(100).optional(),
+        category: z.string().trim().min(1).max(40).optional(),
+        name: z.string().trim().min(1).max(100).optional(),
         tax: z.int().min(0).max(100).optional(),
         expiry: z.iso.date().optional(),
       })
