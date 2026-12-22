@@ -48,7 +48,7 @@ export const manage = (u: User) =>
 export async function checkout(u: User, branch: number, input: unknown) {
   const b = basket.parse(input),
     online = u.role === "customer";
-  allow(online || staff(u));
+  allow(online || staff(u));if(new Set(b.items.map(i=>i.sku)).size!==b.items.length)throw new BadRequestException("Combine duplicate products into one line");
   if (
     online !== (b.payment === "COD") ||
     (online && b.address.length < 6) ||
