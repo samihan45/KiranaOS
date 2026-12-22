@@ -33,7 +33,7 @@ const login = z.object({
 async function context(r: Request) {
   let id;
   try {
-    id = jwt.verify((r.headers.authorization || "").slice(7), secret)
+    const header=r.headers.authorization||""; if(!/^Bearer /i.test(header))throw new UnauthorizedException(); id = jwt.verify(header.slice(7),secret,{algorithms:["HS256"]})
       .sub as string;
   } catch {
     throw new UnauthorizedException("Sign in again");
