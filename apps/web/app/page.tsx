@@ -252,7 +252,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       [p.sku]: Math.max(0, Math.min(100, p.qty, (c[p.sku] || 0) + n)),
     }));
   }
-  const history = new Set(
+  const [query,findOrder]=useState("");const visibleOrders=orders.filter(s=>(s.id+" "+s.payment).toLowerCase().includes(query.trim().toLowerCase()));const history = new Set(
     orders
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
@@ -881,7 +881,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             {["Orders", "Delivery"].includes(page) && (
               <article>
                 <section>
-                  <h3>Recent orders</h3>
+                  <h3>Recent orders</h3><input type="search" placeholder="Receipt or payment" aria-label="Find order" value={query} onChange={e=>findOrder(e.target.value)}/>
                   <button
                     onClick={() =>
                       save(
@@ -900,8 +900,8 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                     Export CSV
                   </button>
                 </section>
-                {!orders.length && <p>No orders yet.</p>}
-                {orders.map((s) => {
+                {!visibleOrders.length && <p>No matching orders.</p>}
+                {visibleOrders.map((s) => {
                   const step = (status: string) => (
                     <button
                       key={status}
