@@ -56,7 +56,7 @@ export async function checkout(u: User, branch: number, input: unknown) {
   )
     throw new BadRequestException("Check payment, address or coupon");
   return db.$transaction(async (t) => {
-    const existing = await t.sale.findUnique({ where: { id: b.id } });
+    await t.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${b.id}))`;const existing = await t.sale.findUnique({ where: { id: b.id } });
     if (existing) {
       allow(existing.actor === u.id && existing.branch === branch);
 const saved=existing.lines as {sku:string,qty:number}[];
