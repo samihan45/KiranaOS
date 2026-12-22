@@ -159,3 +159,5 @@ test("ambiguous or malformed branch parameters",async()=>{const t=await sign('ow
 test("cashier and customer financial visibility",async()=>{for(const role of ['cashier','customer']){const t=await sign(role),w=(await call("workspace",t)).data;assert.ok(w.stock.length);assert.ok(w.stock.every((i:any)=>!("cost" in i)));assert.equal((await call("analytics",t)).status,403)}});
 
 test("duplicate basket lines cannot bypass quantity limits",async()=>{const item={sku:'8900000000000',qty:60};assert.equal((await call('sales',await sign('cashier'),{id:randomUUID(),payment:'Cash',items:[item,item]})).status,400)});
+
+test("online buyers cannot grant themselves manual discounts",async()=>{const t=await sign('customer');for(const extra of [{discount:40},{reserve:true},{payment:'Cash'},{coupon:'UNKNOWN'}])assert.equal((await call('sales',t,{id:randomUUID(),items:[{sku:'8900000000000',qty:1}],address:'Example Lane',payment:'COD',...extra})).status,400)});
