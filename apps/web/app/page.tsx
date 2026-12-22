@@ -1235,7 +1235,7 @@ function Overview({
   events: Row[];
 }) {
   const [span, range] = useState(30);
-  const chart = a.chart.slice(-span);
+  const [horizon,plan]=useState(7);const chart = a.chart.slice(-span);
   const restock = products
     .map(
       (p) =>
@@ -1243,7 +1243,7 @@ function Overview({
           ...p,
           need: Math.max(
             0,
-            Math.ceil(((a.units[p.name] || 0) * 7) / 30) - p.qty,
+            Math.ceil(((a.units[p.name] || 0) * horizon) / 30) - p.qty,
           ),
         }) as Row,
     )
@@ -1313,7 +1313,7 @@ function Overview({
       </div>
       <div className="pair">
         <article>
-          <h3>Replenish for 7 days</h3>
+          <section><h3>Replenish for</h3><select aria-label="Stock horizon" value={horizon} onChange={e=>plan(+e.target.value)}>{[3,7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></section>
           <small>Based on the past 30 days</small>
           {!restock.length && <p>Current stock covers expected demand.</p>}
           {restock.slice(0, 8).map((p) => (
