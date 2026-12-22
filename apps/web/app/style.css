@@ -532,3 +532,5 @@ summary b {
 }
 
 .quick{display:none}@media(max-width:740px){.quick{display:flex;position:fixed;bottom:14px;left:5%;width:90%;z-index:3;box-shadow:0 6px 18px #0003}.shell main{padding-bottom:84px}#basket{scroll-margin-top:10px}}
+
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}.dark .urgent{color:#ff9485}.dark .metrics article:first-child small{color:#d5f8e9}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
