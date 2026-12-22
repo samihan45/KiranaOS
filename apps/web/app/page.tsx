@@ -455,7 +455,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
             </nav>
             <button
               onClick={() => {
-                sessionStorage.clear();
+                sessionStorage.removeItem("token");
                 location.reload();
               }}
             >
