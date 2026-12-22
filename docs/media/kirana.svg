@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="heading">
+<title id="heading">KiranaOS — shared inventory across counter and delivery. Five units, two at the counter and one online leave two available.</title>
+<defs>
+<linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#062a25"/><stop offset="1" stop-color="#095340"/></linearGradient>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#a8ffbf" opacity=".24"/></pattern>
+</defs>
+<rect width="1200" height="360" rx="26" fill="url(#bg)"/>
+<path d="M560 0h610q30 0 30 30v300q0 30-30 30H560z" fill="url(#grid)"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="64" y="54" width="40" height="40" rx="10" fill="#ccfa78"/>
+<path fill="#083d31" d="M73 62h6v10l10-10h8L85 74l12 12h-9l-9-10v10h-6z"/>
+<text x="121" y="80" fill="#caf7d8" font-size="15" font-weight="700" letter-spacing="3">RETAIL  /  PUNE, IN</text>
+<text x="57" y="200" fill="#fff" font-size="110" font-weight="700" letter-spacing="-6">Kirana<tspan fill="#ccfa78">OS</tspan></text>
+<text x="64" y="258" font-size="27" fill="#e0f7eb">One shelf. Two ways to sell.</text>
+<text x="65" y="303" font-size="17" fill="#abcebd">Point of sale   ·   Grocery delivery   ·   Demand forecasting</text>
+<g transform="translate(700 40)">
+<rect x="7" y="10" width="435" height="276" rx="20" fill="#032c26" opacity=".65"/>
+<rect width="435" height="276" rx="20" fill="#f4faf2"/>
+<g fill="#113c31" font-size="20">
+<text x="29" y="43" font-size="14" letter-spacing="2" font-weight="700">STOCK MOVEMENT</text>
+<circle cx="321" cy="37" r="5" fill="#169066"/><text x="334" y="42" font-size="15">Akurdi</text>
+<path d="M29 64H405 M29 193H405" stroke="#abc6ba" stroke-dasharray="5 4"/>
+<text x="29" y="99">Opening stock</text><text x="29" y="135">Counter sale</text><text x="29" y="171">Online order</text>
+<g font-family="monospace" text-anchor="end"><text x="405" y="99">05</text><text x="405" y="135">−02</text><text x="405" y="171">−01</text></g>
+<text x="29" y="245" font-weight="bold" font-size="24">Available</text>
+<rect x="326" y="209" width="83" height="51" rx="12" fill="#ccfa78"/>
+<text x="367" y="245" text-anchor="middle" font-weight="bold" font-size="30">02</text></g></g></g></svg>
