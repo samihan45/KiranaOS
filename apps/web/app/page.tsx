@@ -1148,7 +1148,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                     <button
                       disabled={u.id === data.id}
                       onClick={() =>
-                        post("users", { id: u.id, active: !u.active })
+                        confirm((u.active?"Suspend ":"Reactivate ")+u.id+"?")&&post("users", { id: u.id, active: !u.active })
                       }
                     >
                       {u.active ? "Suspend" : "Activate"}
