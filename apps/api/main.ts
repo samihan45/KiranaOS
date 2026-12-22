@@ -24,7 +24,7 @@ import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { db, allow, staff, manage, checkout, transition } from "./trade";
-const secret = process.env.JWT_SECRET || randomBytes(48).toString("hex");
+if(process.env.DEMO!=="true"&&(process.env.JWT_SECRET?.length??0)<32)throw Error("Set JWT_SECRET to at least 32 characters outside demo mode");const secret = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 let io: Server;
 const login = z.object({
   id: z.string().regex(/^[a-z0-9_-]{4,40}$/),
