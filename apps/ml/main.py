@@ -80,4 +80,4 @@ def analyse(rows: list[Bill]):
     return dict(growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 average=round(sum(daily.values()) / max(1, sum(volume.values()))),
                 margin=margin, channels=channels, segments=segments, anomalies=anomalies,
-                pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
+                leaders=units.most_common(5), pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
