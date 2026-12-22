@@ -304,8 +304,7 @@ data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.ex
         if (item) {
           if (item.qty + delta < 0)
             throw new BadRequestException("Insufficient stock");
-          await t.stock.update({
-            where,
+          const mutation=await t.stock.updateMany({where:{branch,sku,qty:{gte:Math.max(0,-delta)}},
             data: {
               qty: { increment: delta },
               price,
@@ -314,7 +313,7 @@ data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.ex
               expiry: expiry ? new Date(expiry) : undefined,
             },
           });
-        } else {
+        if(!mutation.count)throw new BadRequestException("Inventory changed. Refresh and retry");} else {
           if (!name || !price || !category || delta < 0)
             throw new BadRequestException("Check new product");
           await t.stock.create({
