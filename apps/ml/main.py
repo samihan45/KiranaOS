@@ -46,8 +46,9 @@ def analyse(rows: list[Bill]):
     margin = 0
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     days = [str(today-timedelta(days=i)) for i in reversed(range(366))]
+    window = set(days)
     for bill in rows:
-        if bill.day not in days:
+        if bill.day not in window:
             continue
         daily[bill.day] += bill.total
         channels[bill.channel] += bill.total
@@ -60,7 +61,8 @@ def analyse(rows: list[Bill]):
             margin -= item.cost*item.qty
             if bill.day >= days[-30]:
                 units[item.name] += item.qty
-    series = [daily[d] for d in days if daily and d >= min(daily) and d < days[-1]]
+    first = min(daily, default=days[-1])
+    series = [daily[d] for d in days[:-1] if d >= first]
     segments, anomalies = [], []
     with threadpool_limits(limits=1):
         if len(set(map(tuple, buyers.values()))) >= 3:
