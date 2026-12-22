@@ -158,7 +158,7 @@ export default function Home() {
         .then((a) => {
           if (tick === seq.current) report(a);
         })
-        .catch(error);
+        .catch(e=>{if(tick===seq.current){report({failed:true});error(e)}});
     }
   }
   useEffect(() => {
@@ -493,7 +493,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
               </div>
             </header>
             {page === "Overview" &&
-              (analytics ? (
+              (analytics?.failed?<article>Analytics unavailable. <button onClick={()=>{report(undefined);load(branch).catch(error)}}>Retry</button></article>:analytics ? (
                 <Overview a={analytics} products={products} events={events} />
               ) : (
                 <article>Loading store analytics…</article>
