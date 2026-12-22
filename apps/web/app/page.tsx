@@ -1273,7 +1273,7 @@ function Overview({
               <option value="30">30 days</option>
             </select>
           </section>
-          <ResponsiveContainer width="100%" height={230}>
+          <section><strong>{metric==="sales"?money(chart.reduce((a:number,r:Row)=>a+r.sales,0)*100):chart.reduce((a:number,r:Row)=>a+r.orders,0)} · last {span} days</strong><button onClick={()=>save(chart)}>Export trend</button></section><ResponsiveContainer width="100%" height={230}>
             <AreaChart data={chart}>
               <XAxis
                 dataKey="day"
