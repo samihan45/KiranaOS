@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String  @id
+  password String
+  role     String
+  org      Int
+  branch   Int
+  active   Boolean @default(true)
+  orders   Sale[]
+}
+
+model Store {
+  id     Int     @id
+  org    Int
+  name   String
+  stock  Stock[]
+  sales  Sale[]
+  events Event[]
+}
+
+model Stock {
+  id       Int       @id @default(autoincrement())
+  branch   Int
+  store    Store     @relation(fields: [branch], references: [id])
+  sku      String
+  name     String
+  category String
+  icon     String
+  price    Int
+  cost     Int
+  tax      Int
+  qty      Int
+  expiry   DateTime?
+
+  @@unique([branch, sku])
+}
+
+model Sale {
+  feedback String   @default("")
+  rating   Int      @default(0)
+  location String   @default("")
+  cash     Int      @default(0)
+  ticket   String   @default("")
+  reply    String   @default("")
+  id       String   @id
+  branch   Int
+  store    Store    @relation(fields: [branch], references: [id])
+  actor    String
+  user     User     @relation(fields: [actor], references: [id])
+  created  DateTime @default(now())
+  lines    Json
+  status   String
+  payment  String
+  total    Int
+  tax      Int
+  discount Int
+  address  String
+  rider    String   @default("")
+  otp      String   @default("")
+
+  @@index([branch, created])
+}
+
+model Event {
+  id      Int      @id @default(autoincrement())
+  branch  Int
+  store   Store    @relation(fields: [branch], references: [id])
+  created DateTime @default(now())
+  actor   String
+  kind    String
+  label   String
+  amount  Int
+
+  @@index([branch, kind])
+}
