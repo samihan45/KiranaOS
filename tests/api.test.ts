@@ -183,3 +183,7 @@ test("simultaneous stock corrections cannot produce negative inventory",async()=
 await call('stock',t,{sku,name:'Single',category:'Tea',price:100,qty:1})
 const rs=await Promise.all([1,2].map(()=>call('stock',t,{sku,qty:-1})))
 assert.deepEqual(rs.map(r=>r.status).sort(),[201,400])});
+
+test("ledger sign conventions and invalid amounts",async()=>{const t=await sign('cashier')
+for(const [kind,amount] of [['Supplier',2],['Credit',0],['Expense',-1]])assert.equal((await call('ledger',t,{label:'Sample',kind,amount})).status,400)
+assert.equal((await call('ledger',t,{label:'Sample',kind:'Repayment',amount:100})).data.amount,-100)});
