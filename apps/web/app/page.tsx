@@ -1339,7 +1339,7 @@ function Overview({
             ))}
         </article>
         <article>
-          <h3>Frequently bought together</h3>
+          <h3>Top products · 30 days</h3>{a.leaders.map(([name,n]:any)=><section key={name}>{name}<b>{n} units</b></section>)}<h3>Frequently bought together</h3>
           {a.pairs.map(([pair, n]: any) => (
             <section key={pair.join()}>
               {pair.join(" + ")}
