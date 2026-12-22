@@ -149,3 +149,7 @@ test("purchase receipts apply only once", async () => {
   );
   assert.equal(r.filter((x) => x.status === 201).length, 1);
 });
+
+test("invalid credentials and rejected privilege escalation",async()=>{assert.equal((await call('login','',{id:'owner',password:'invalidpass'})).status,401)
+const reg=await call('register','',{id:randomUUID(),password:'CustomerPassword',role:'admin'})
+assert.equal((await call('workspace',reg.data.token)).data.role,'customer')});
