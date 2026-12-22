@@ -46,10 +46,12 @@ def analyse(rows: list[Bill]):
     margin = 0
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     days = [str(today-timedelta(days=i)) for i in reversed(range(366))]
+    volume = Counter()
     window = set(days)
     for bill in rows:
         if bill.day not in window:
             continue
+        volume[bill.day] += 1
         daily[bill.day] += bill.total
         channels[bill.channel] += bill.total
         margin += bill.total-bill.tax
@@ -72,6 +74,6 @@ def analyse(rows: list[Bill]):
             flags = IsolationForest(random_state=42, contamination=0.03).fit_predict([[v] for v in series])
             anomalies = [d for d, flag in zip(days[-len(series)-1:-1], flags) if flag < 0]
         expected, mae = forecast(series)
-    return dict(chart=[dict(day=d, sales=daily[d]/100) for d in days[-30:]],
+    return dict(chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 margin=margin, channels=channels, segments=segments, anomalies=anomalies,
                 pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
