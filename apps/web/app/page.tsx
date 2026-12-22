@@ -52,15 +52,21 @@ const words: Row = {
 };
 async function request(path: string, data?: Row) {
   const res = await fetch(base + "/api/" + path, {
-    signal: AbortSignal.timeout(20000),method: data ? "POST" : "GET",
+    signal: AbortSignal.timeout(20000),
+    method: data ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + sessionStorage.token,
       "Content-Type": "application/json",
     },
     body: data ? JSON.stringify(data) : undefined,
   });
-  const result = await res.json().catch(()=>({message:"Service unavailable. Please retry."}));
-if(res.status===401&&sessionStorage.token&&path!=="login"){sessionStorage.removeItem("token");location.reload()}
+  const result = await res
+    .json()
+    .catch(() => ({ message: "Service unavailable. Please retry." }));
+  if (res.status === 401 && sessionStorage.token && path !== "login") {
+    sessionStorage.removeItem("token");
+    location.reload();
+  }
   if (!res.ok) throw Error(result.message || "Try again later");
   return result;
 }
@@ -158,7 +164,12 @@ export default function Home() {
         .then((a) => {
           if (tick === seq.current) report(a);
         })
-        .catch(e=>{if(tick===seq.current){report({failed:true});error(e)}});
+        .catch((e) => {
+          if (tick === seq.current) {
+            report({ failed: true });
+            error(e);
+          }
+        });
     }
   }
   useEffect(() => {
@@ -172,11 +183,18 @@ export default function Home() {
   useEffect(() => {
     if (!branch) return;
     const socket = io(base);
-    let timer:ReturnType<typeof setTimeout>;function refresh(){clearTimeout(timer);timer=setTimeout(()=>load(branch).catch(error),350)}
-socket.on("changed",refresh);socket.io.on("reconnect",refresh);
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      clearTimeout(timer);
+      timer = setTimeout(() => load(branch).catch(error), 350);
+    }
+    socket.on("changed", refresh);
+    socket.io.on("reconnect", refresh);
     star(JSON.parse(localStorage.getItem("stars" + data?.id) || "[]"));
     return () => {
-      clearTimeout(timer);socket.io.off("reconnect",refresh);socket.disconnect();
+      clearTimeout(timer);
+      socket.io.off("reconnect", refresh);
+      socket.disconnect();
     };
   }, [branch]);
   useEffect(() => {
@@ -206,7 +224,9 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
         discount(0);
         code("");
         key.current = "";
-        findOrder("");chooseState("");show("Orders");
+        findOrder("");
+        chooseState("");
+        show("Orders");
       }
       say("Saved successfully");
       await load(branch);
@@ -241,33 +261,67 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
   }, [branch]);
   const selected = products.filter((p) => cart[p.sku] > 0);
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
-  const unavailable=selected.some(p=>p.qty<cart[p.sku]||p.expiry&&Date.parse(p.expiry)<=Date.now());const gross=selected.reduce((v,p)=>v+p.price*cart[p.sku],0);const total = selected.reduce((a, p) => {
+  const unavailable = selected.some(
+    (p) =>
+      p.qty < cart[p.sku] || (p.expiry && Date.parse(p.expiry) <= Date.now()),
+  );
+  const gross = selected.reduce((v, p) => v + p.price * cart[p.sku], 0);
+  const total = selected.reduce((a, p) => {
     const v = p.price * cart[p.sku];
     return a + v - Math.round((v * pct) / 100);
   }, 0);
-  function adjust(p: Row, n: number) {if(n>0&&(!p.qty||p.expiry&&Date.parse(p.expiry)<=Date.now())){say("Product unavailable");return}
+  function adjust(p: Row, n: number) {
+    if (n > 0 && (!p.qty || (p.expiry && Date.parse(p.expiry) <= Date.now()))) {
+      say("Product unavailable");
+      return;
+    }
     key.current = "";
     fill((c) => ({
       ...c,
       [p.sku]: Math.max(0, Math.min(100, p.qty, (c[p.sku] || 0) + n)),
     }));
   }
-  const [query,findOrder]=useState("");const [state,chooseState]=useState("");const visibleOrders=orders.filter(s=>!state||state===s.status).filter(s=>(s.id+" "+s.payment).toLowerCase().includes(query.trim().toLowerCase()));const history = new Set(
+  const [query, findOrder] = useState("");
+  const [state, chooseState] = useState("");
+  const visibleOrders = orders
+    .filter((s) => !state || state === s.status)
+    .filter((s) =>
+      (s.id + " " + s.payment)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
+  const history = new Set(
     orders
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
   );
-  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const [sort,orderBy]=useState("");const [available,availability]=useState(false);const matching = products.filter(
+  const normalize = (s: string) =>
+    s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const [limit, more] = useState(40);
+  useEffect(() => more(40), [q, cat, branch, page]);
+  const [sort, orderBy] = useState("");
+  const [available, availability] = useState(false);
+  const matching = products.filter(
     (p) =>
-      (!available||page==="Inventory"||p.qty>0&&(!p.expiry||Date.parse(p.expiry)>Date.now()))&&(cat === "All" ||
+      (!available ||
+        page === "Inventory" ||
+        (p.qty > 0 && (!p.expiry || Date.parse(p.expiry) > Date.now()))) &&
+      (cat === "All" ||
         cat === p.category ||
         (cat === "For you" && data?.suggestions.includes(p.sku)) ||
         (cat === "Buy again" && history.has(p.sku)) ||
         (cat === "Saved" && stars.includes(p.sku))) &&
-      normalize(p.name+" "+p.sku).includes(normalize(q)) &&
+      normalize(p.name + " " + p.sku).includes(normalize(q)) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
-if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="low"?a.price-b.price:b.price-a.price)
+  if (sort)
+    matching.sort((a, b) =>
+      sort === "name"
+        ? a.name.localeCompare(b.name)
+        : sort === "low"
+          ? a.price - b.price
+          : b.price - a.price,
+    );
   const brand = (
     <strong className="brand">
       <img width="33" height="33" alt="" src="/mark.svg" />
@@ -299,7 +353,9 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
       />
       <Search />
       <input
-        id="search" type="search" aria-label="Product name or barcode"
+        id="search"
+        type="search"
+        aria-label="Product name or barcode"
         placeholder="Search products or scan barcode"
         value={q}
         onChange={(e) => search(e.target.value)}
@@ -324,7 +380,19 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
         F9: "checkout",
         F10: "print",
       };
-      if(e.key==="Escape"){print(undefined);return} if((e.ctrlKey||e.metaKey)&&e.key==="k"&&document.getElementById("search")){e.preventDefault();document.getElementById("search")?.focus();return}
+      if (e.key === "Escape") {
+        print(undefined);
+        return;
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key === "k" &&
+        document.getElementById("search")
+      ) {
+        e.preventDefault();
+        document.getElementById("search")?.focus();
+        return;
+      }
       const el = document.getElementById(id[e.key]);
       if (el) {
         e.preventDefault();
@@ -439,7 +507,8 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                 const Icon = pages[t];
                 return (
                   <button
-                    key={t} aria-current={page===t?"page":undefined}
+                    key={t}
+                    aria-current={page === t ? "page" : undefined}
                     className={page === t ? "active" : ""}
                     onClick={() => {
                       show(t);
@@ -494,7 +563,19 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
               </div>
             </header>
             {page === "Overview" &&
-              (analytics?.failed?<article>Analytics unavailable. <button onClick={()=>{report(undefined);load(branch).catch(error)}}>Retry</button></article>:analytics ? (
+              (analytics?.failed ? (
+                <article>
+                  Analytics unavailable.{" "}
+                  <button
+                    onClick={() => {
+                      report(undefined);
+                      load(branch).catch(error);
+                    }}
+                  >
+                    Retry
+                  </button>
+                </article>
+              ) : analytics ? (
                 <Overview a={analytics} products={products} events={events} />
               ) : (
                 <article>Loading store analytics…</article>
@@ -519,14 +600,35 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                       </div>
                     </div>
                   )}
-<div className="row">{finder}<select aria-label="Sort products" value={sort} onChange={e=>orderBy(e.target.value)}><option value="">Default order</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name A–Z</option></select></div><div className="chips"><button aria-pressed={available} className={available?"active":""} onClick={()=>availability(!available)}>In stock</button>
+                  <div className="row">
+                    {finder}
+                    <select
+                      aria-label="Sort products"
+                      value={sort}
+                      onChange={(e) => orderBy(e.target.value)}
+                    >
+                      <option value="">Default order</option>
+                      <option value="low">Price ↑</option>
+                      <option value="high">Price ↓</option>
+                      <option value="name">Name A–Z</option>
+                    </select>
+                  </div>
+                  <div className="chips">
+                    <button
+                      aria-pressed={available}
+                      className={available ? "active" : ""}
+                      onClick={() => availability(!available)}
+                    >
+                      In stock
+                    </button>
                     {[
                       "All",
                       ...(customer ? ["For you", "Saved", "Buy again"] : []),
                       ...new Set(products.map((p) => p.category)),
                     ].map((c) => (
                       <button
-                        key={c} aria-pressed={cat===c}
+                        key={c}
+                        aria-pressed={cat === c}
                         className={cat === c ? "active" : ""}
                         onClick={() => filter(c)}
                       >
@@ -534,8 +636,9 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                       </button>
                     ))}
                   </div>
-                  <small role="status">{matching.length} matches</small><div className="grid">
-                    {matching.slice(0,limit).map((p) => {
+                  <small role="status">{matching.length} matches</small>
+                  <div className="grid">
+                    {matching.slice(0, limit).map((p) => {
                       const expired =
                         p.expiry && Date.parse(p.expiry) < Date.now();
                       return (
@@ -544,7 +647,8 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                           {customer && (
                             <button
                               className="heart"
-                              aria-label={"Save "+p.name} aria-pressed={stars.includes(p.sku)}
+                              aria-label={"Save " + p.name}
+                              aria-pressed={stars.includes(p.sku)}
                               onClick={() => {
                                 const a = stars.includes(p.sku)
                                   ? stars.filter((s) => s !== p.sku)
@@ -572,26 +676,74 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                           <section>
                             {money(p.price)}
                             <button
-                              disabled={expired||p.qty<1||(cart[p.sku]||0)>=Math.min(p.qty,100)}
+                              disabled={
+                                expired ||
+                                p.qty < 1 ||
+                                (cart[p.sku] || 0) >= Math.min(p.qty, 100)
+                              }
                               onClick={() => adjust(p, 1)}
                             >
-                              {cart[p.sku]?"+ Add · "+cart[p.sku]:"+ Add"}
+                              {cart[p.sku] ? "+ Add · " + cart[p.sku] : "+ Add"}
                             </button>
                           </section>
                         </article>
                       );
                     })}
                   </div>
-                  {!matching.length && <article>No products found.<button onClick={()=>{filter("All");search("");availability(false)}}>Reset filters</button></article>}
+                  {!matching.length && (
+                    <article>
+                      No products found.
+                      <button
+                        onClick={() => {
+                          filter("All");
+                          search("");
+                          availability(false);
+                        }}
+                      >
+                        Reset filters
+                      </button>
+                    </article>
+                  )}
                   {matching.length > limit && (
-                    <button onClick={()=>more(n=>n+40)}>Show more · {matching.length-limit} remaining</button>
+                    <button onClick={() => more((n) => n + 40)}>
+                      Show more · {matching.length - limit} remaining
+                    </button>
                   )}
                 </section>
-                {total>0&&<button className="quick primary" onClick={()=>document.getElementById("basket")?.scrollIntoView({block:"start"})}>View basket · {money(total)}</button>}<article id="basket" className="basket">
+                {total > 0 && (
+                  <button
+                    className="quick primary"
+                    onClick={() =>
+                      document
+                        .getElementById("basket")
+                        ?.scrollIntoView({ block: "start" })
+                    }
+                  >
+                    View basket · {money(total)}
+                  </button>
+                )}
+                <article id="basket" className="basket">
                   <h3>
                     <ShoppingBag /> {customer ? "Your basket" : "Current bill"}
                   </h3>
-                  {selected.length>0&&<section>{selected.reduce((a,p)=>a+cart[p.sku],0)} units<button onClick={()=>{if(confirm("Clear this basket?")){fill({});discount(0);code("");key.current=""}}}>Clear</button></section>}{!selected.length && <p>Add an item to start.</p>}
+                  {selected.length > 0 && (
+                    <section>
+                      {selected.reduce((a, p) => a + cart[p.sku], 0)} units
+                      <button
+                        onClick={() => {
+                          if (confirm("Clear this basket?")) {
+                            fill({});
+                            discount(0);
+                            code("");
+                            key.current = "";
+                          }
+                        }}
+                      >
+                        Clear
+                      </button>
+                    </section>
+                  )}
+                  {!selected.length && <p>Add an item to start.</p>}
                   {selected.map((p) => (
                     <section key={p.sku}>
                       <b>
@@ -600,9 +752,19 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                         {money(p.price * cart[p.sku])}
                       </b>
                       <div className="row">
-                        <button aria-label={"Remove one "+p.name} onClick={() => adjust(p, -1)}>−</button>
+                        <button
+                          aria-label={"Remove one " + p.name}
+                          onClick={() => adjust(p, -1)}
+                        >
+                          −
+                        </button>
                         {cart[p.sku]}
-                        <button aria-label={"Add one "+p.name} onClick={() => adjust(p, 1)}>+</button>
+                        <button
+                          aria-label={"Add one " + p.name}
+                          onClick={() => adjust(p, 1)}
+                        >
+                          +
+                        </button>
                       </div>
                     </section>
                   ))}
@@ -693,14 +855,26 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                         </button>
                       </>
                     )}
-                    <hr />{gross>total&&<><section>Subtotal {money(gross)}</section><section>Saved {money(gross-total)}</section></>}
+                    <hr />
+                    {gross > total && (
+                      <>
+                        <section>Subtotal {money(gross)}</section>
+                        <section>Saved {money(gross - total)}</section>
+                      </>
+                    )}
                     <section>
                       Tax included<strong>{money(total)}</strong>
                     </section>
-                    {unavailable&&<p role="alert">Availability changed. Check the quantities in your basket.</p>}<button
+                    {unavailable && (
+                      <p role="alert">
+                        Availability changed. Check the quantities in your
+                        basket.
+                      </p>
+                    )}
+                    <button
                       id="checkout"
                       className="primary"
-                      disabled={!total || busy||unavailable}
+                      disabled={!total || busy || unavailable}
                     >
                       {customer
                         ? "Order • Pay on delivery"
@@ -881,7 +1055,14 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             {["Orders", "Delivery"].includes(page) && (
               <article>
                 <section>
-                  <h3>Recent orders</h3><input type="search" placeholder="Receipt or payment" aria-label="Find order" value={query} onChange={e=>findOrder(e.target.value)}/>
+                  <h3>Recent orders</h3>
+                  <input
+                    type="search"
+                    placeholder="Receipt or payment"
+                    aria-label="Find order"
+                    value={query}
+                    onChange={(e) => findOrder(e.target.value)}
+                  />
                   <button
                     onClick={() =>
                       save(
@@ -900,7 +1081,21 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                     Export CSV
                   </button>
                 </section>
-                <div className="chips">{["",...new Set(orders.map(o=>o.status))].map(k=><button key={k} className={state===k?"active":""} onClick={()=>chooseState(k)}>{k||"All"} · {k?orders.filter(s=>s.status===k).length:orders.length}</button>)}</div>{!visibleOrders.length && <p>No matching orders.</p>}
+                <div className="chips">
+                  {["", ...new Set(orders.map((o) => o.status))].map((k) => (
+                    <button
+                      key={k}
+                      className={state === k ? "active" : ""}
+                      onClick={() => chooseState(k)}
+                    >
+                      {k || "All"} ·{" "}
+                      {k
+                        ? orders.filter((s) => s.status === k).length
+                        : orders.length}
+                    </button>
+                  ))}
+                </div>
+                {!visibleOrders.length && <p>No matching orders.</p>}
                 {visibleOrders.map((s) => {
                   const step = (status: string) => (
                     <button
@@ -1142,19 +1337,34 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             )}
             {page === "Users" && (
               <article>
-                <input type="search" value={q} onChange={e=>search(e.target.value)} aria-label="Search accounts" placeholder="Username or role"/>{data.users.filter((u:Row)=>(u.id+" "+u.role).includes(q.trim().toLowerCase())).map((u: Row) => (
-                  <section key={u.id}>
-                    {u.id} · {u.role}
-                    <button
-                      disabled={u.id === data.id}
-                      onClick={() =>
-                        confirm((u.active?"Suspend ":"Reactivate ")+u.id+"?")&&post("users", { id: u.id, active: !u.active })
-                      }
-                    >
-                      {u.active ? "Suspend" : "Activate"}
-                    </button>
-                  </section>
-                ))}
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => search(e.target.value)}
+                  aria-label="Search accounts"
+                  placeholder="Username or role"
+                />
+                {data.users
+                  .filter((u: Row) =>
+                    (u.id + " " + u.role).includes(q.trim().toLowerCase()),
+                  )
+                  .map((u: Row) => (
+                    <section key={u.id}>
+                      {u.id} · {u.role}
+                      <button
+                        disabled={u.id === data.id}
+                        onClick={() =>
+                          confirm(
+                            (u.active ? "Suspend " : "Reactivate ") +
+                              u.id +
+                              "?",
+                          ) && post("users", { id: u.id, active: !u.active })
+                        }
+                      >
+                        {u.active ? "Suspend" : "Activate"}
+                      </button>
+                    </section>
+                  ))}
               </article>
             )}
             {page === "Settings" && (
@@ -1186,7 +1396,10 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
       {receipt && (
         <div className="overlay">
           <article role="dialog" aria-modal="true" aria-label="Invoice">
-            <h2>KiranaOS • Invoice</h2><strong>{data?.stores.find((s:Row)=>s.id===receipt.branch)?.name}</strong>
+            <h2>KiranaOS • Invoice</h2>
+            <strong>
+              {data?.stores.find((s: Row) => s.id === receipt.branch)?.name}
+            </strong>
             {receipt.id}
             <p>
               {new Date(receipt.created).toLocaleString()} · {receipt.payment} ·{" "}
@@ -1200,7 +1413,12 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             )}
             {receipt.lines.map((l: Row, i: number) => (
               <section key={i}>
-                <span>{l.name} × {l.qty}<small>{money(l.price)} each · {l.tax}% tax included</small></span>
+                <span>
+                  {l.name} × {l.qty}
+                  <small>
+                    {money(l.price)} each · {l.tax}% tax included
+                  </small>
+                </span>
                 <b>{money(l.qty * l.price)}</b>
               </section>
             ))}
@@ -1235,7 +1453,9 @@ function Overview({
   events: Row[];
 }) {
   const [span, range] = useState(30);
-  const [horizon,plan]=useState(7);const [metric,measure]=useState("sales");const chart = a.chart.slice(-span);
+  const [horizon, plan] = useState(7);
+  const [metric, measure] = useState("sales");
+  const chart = a.chart.slice(-span);
   const restock = products
     .map(
       (p) =>
@@ -1260,21 +1480,66 @@ function Overview({
         ].map(([k, v]) => (
           <article key={k}>
             <small>{k}</small>
-            <strong>{v}</strong>{k==="Sales today"&&<small>{a.growth==null?"No prior week":(a.growth>0?"+":"")+a.growth+"% · 7 days vs prior 7"}</small>}{k==="Gross profit · 366d"&&<small>Avg bill {money(a.average)}</small>}{k==="Expected today¹"&&<small>Based on completed days</small>}{k==="Low stock"&&<small>Below 10 units</small>}
+            <strong>{v}</strong>
+            {k === "Sales today" && (
+              <small>
+                {a.growth == null
+                  ? "No prior week"
+                  : (a.growth > 0 ? "+" : "") +
+                    a.growth +
+                    "% · 7 days vs prior 7"}
+              </small>
+            )}
+            {k === "Gross profit · 366d" && (
+              <small>Avg bill {money(a.average)}</small>
+            )}
+            {k === "Expected today¹" && <small>Based on completed days</small>}
+            {k === "Low stock" && <small>Below 10 units</small>}
           </article>
         ))}
       </div>
       <div className="pair">
         <article>
           <section>
-            <div className="row">{["sales","orders"].map(m=><button key={m} className={metric===m?"active":""} onClick={()=>measure(m)}>{m==="sales"?"Revenue · ₹":"Orders"}</button>)}</div>
-            <select aria-label="Chart period" value={span} onChange={(e) => range(+e.target.value)}>
+            <div className="row">
+              {["sales", "orders"].map((m) => (
+                <button
+                  key={m}
+                  className={metric === m ? "active" : ""}
+                  onClick={() => measure(m)}
+                >
+                  {m === "sales" ? "Revenue · ₹" : "Orders"}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Chart period"
+              value={span}
+              onChange={(e) => range(+e.target.value)}
+            >
               <option value="7">7 days</option>
               <option value="30">30 days</option>
             </select>
           </section>
-          <section><strong>{metric==="sales"?money(chart.reduce((a:number,r:Row)=>a+r.sales,0)*100):chart.reduce((a:number,r:Row)=>a+r.orders,0)} · last {span} days</strong><button onClick={()=>save(chart)}>Export trend</button></section><ResponsiveContainer width="100%" height={230}>
-            <AreaChart data={chart}><defs><linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.55}/><stop offset="100%" stopColor="#10b981" stopOpacity={0.02}/></linearGradient></defs>
+          <section>
+            <strong>
+              {metric === "sales"
+                ? money(
+                    chart.reduce((a: number, r: Row) => a + r.sales, 0) * 100,
+                  )
+                : chart.reduce((a: number, r: Row) => a + r.orders, 0)}{" "}
+              · last {span} days
+            </strong>
+            <button onClick={() => save(chart)}>Export trend</button>
+          </section>
+          <ResponsiveContainer width="100%" height={230}>
+            <AreaChart data={chart}>
+              <defs>
+                <linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.55} />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
               <XAxis
                 dataKey="day"
                 tickFormatter={(d) => d.slice(5)}
@@ -1289,15 +1554,37 @@ function Overview({
                 strokeWidth={3}
               />
             </AreaChart>
-          </ResponsiveContainer><details><summary>Daily breakdown</summary>{chart.map((r:Row)=><section key={r.day}>{r.day}<span>{r.orders} orders</span><b>{money(r.sales*100)}</b></section>)}</details>
+          </ResponsiveContainer>
+          <details>
+            <summary>Daily breakdown</summary>
+            {chart.map((r: Row) => (
+              <section key={r.day}>
+                {r.day}
+                <span>{r.orders} orders</span>
+                <b>{money(r.sales * 100)}</b>
+              </section>
+            ))}
+          </details>
           <small>
-            ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)} · Same weekday last week {money(a.baseline)}
+            ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)}{" "}
+            · Same weekday last week {money(a.baseline)}
           </small>
         </article>
         <article>
           <h3>Branch sales · all time</h3>
           {a.comparison.map((b: Row) => (
-            <div key={b.name}><section>{b.name}<b>{money(b.revenue)}</b></section><progress aria-label={b.name} style={{width:"100%",height:7,accentColor:"#059669"}} max={Math.max(1,...a.comparison.map((s:Row)=>s.revenue))} value={b.revenue}/></div>
+            <div key={b.name}>
+              <section>
+                {b.name}
+                <b>{money(b.revenue)}</b>
+              </section>
+              <progress
+                aria-label={b.name}
+                style={{ width: "100%", height: 7, accentColor: "#059669" }}
+                max={Math.max(1, ...a.comparison.map((s: Row) => s.revenue))}
+                value={b.revenue}
+              />
+            </div>
           ))}
           <h3>Channel · 366d</h3>
           {Object.keys(a.channels).map((k) => (
@@ -1310,8 +1597,37 @@ function Overview({
       </div>
       <div className="pair">
         <article>
-          <section><h3>Replenish for</h3><select aria-label="Stock horizon" value={horizon} onChange={e=>plan(+e.target.value)}>{[3,7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></section>
-          <small>Based on the past 30 days</small>{restock.length>0&&<button onClick={()=>save(restock.map(({name,sku,qty,need})=>({name,sku,qty,need})))}>Export reorder list</button>}
+          <section>
+            <h3>Replenish for</h3>
+            <select
+              aria-label="Stock horizon"
+              value={horizon}
+              onChange={(e) => plan(+e.target.value)}
+            >
+              {[3, 7, 14, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} days
+                </option>
+              ))}
+            </select>
+          </section>
+          <small>Based on the past 30 days</small>
+          {restock.length > 0 && (
+            <button
+              onClick={() =>
+                save(
+                  restock.map(({ name, sku, qty, need }) => ({
+                    name,
+                    sku,
+                    qty,
+                    need,
+                  })),
+                )
+              }
+            >
+              Export reorder list
+            </button>
+          )}
           {!restock.length && <p>Current stock covers expected demand.</p>}
           {restock.slice(0, 8).map((p) => (
             <section key={p.sku}>
@@ -1336,7 +1652,14 @@ function Overview({
             ))}
         </article>
         <article>
-          <h3>Top products · 30 days</h3>{a.leaders.map(([name,n]:any)=><section key={name}>{name}<b>{n} units</b></section>)}<h3>Frequently bought together</h3>
+          <h3>Top products · 30 days</h3>
+          {a.leaders.map(([name, n]: any) => (
+            <section key={name}>
+              {name}
+              <b>{n} units</b>
+            </section>
+          ))}
+          <h3>Frequently bought together</h3>
           {a.pairs.map(([pair, n]: any) => (
             <section key={pair.join()}>
               {pair.join(" + ")}

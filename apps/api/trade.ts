@@ -48,19 +48,32 @@ export const manage = (u: User) =>
 export async function checkout(u: User, branch: number, input: unknown) {
   const b = basket.parse(input),
     online = u.role === "customer";
-  allow(online || staff(u));if(new Set(b.items.map(i=>i.sku)).size!==b.items.length)throw new BadRequestException("Combine duplicate products into one line");
+  allow(online || staff(u));
+  if (new Set(b.items.map((i) => i.sku)).size !== b.items.length)
+    throw new BadRequestException("Combine duplicate products into one line");
   if (
-    (online&&(b.reserve||b.discount!==0))||(!online&&b.coupon!=="")||online !== (b.payment === "COD") ||
+    (online && (b.reserve || b.discount !== 0)) ||
+    (!online && b.coupon !== "") ||
+    online !== (b.payment === "COD") ||
     (online && b.address.length < 6) ||
     (b.coupon && b.coupon !== "LOCAL10")
   )
     throw new BadRequestException("Check payment, address or coupon");
   return db.$transaction(async (t) => {
-    await t.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${b.id}))`;const existing = await t.sale.findUnique({ where: { id: b.id } });
+    await t.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${b.id}))`;
+    const existing = await t.sale.findUnique({ where: { id: b.id } });
     if (existing) {
       allow(existing.actor === u.id && existing.branch === branch);
-const saved=existing.lines as {sku:string,qty:number}[];
-if(existing.payment!==b.payment||existing.cash!==b.cash||saved.length!==b.items.length||!saved.every(l=>b.items.some(i=>l.sku===i.sku&&l.qty===i.qty)))throw new ConflictException("Sale ID belongs to a different basket");
+      const saved = existing.lines as { sku: string; qty: number }[];
+      if (
+        existing.payment !== b.payment ||
+        existing.cash !== b.cash ||
+        saved.length !== b.items.length ||
+        !saved.every((l) =>
+          b.items.some((i) => l.sku === i.sku && l.qty === i.qty),
+        )
+      )
+        throw new ConflictException("Sale ID belongs to a different basket");
       return { id: b.id };
     }
     const lines = [];
@@ -83,7 +96,9 @@ if(existing.payment!==b.payment||existing.cash!==b.cash||saved.length!==b.items.
       });
       lines.push({ sku, name, qty, price, tax, cost });
     }
-    if(b.payment!=="Cash + UPI"&&b.cash!==0)throw new BadRequestException("Unexpected split tender");const totals = amounts(lines, online ? (b.coupon ? 10 : 0) : b.discount);
+    if (b.payment !== "Cash + UPI" && b.cash !== 0)
+      throw new BadRequestException("Unexpected split tender");
+    const totals = amounts(lines, online ? (b.coupon ? 10 : 0) : b.discount);
     if (b.expected !== undefined && b.expected !== totals.total)
       throw new ConflictException("Prices changed. Review your bill");
     if (b.payment === "Cash + UPI" && (b.cash <= 0 || b.cash >= totals.total))
@@ -133,7 +148,14 @@ export async function transition(u: User, branch: number, input: unknown) {
     .parse(input);
   return db.$transaction(async (t) => {
     const s = await t.sale.findFirstOrThrow({ where: { id, branch } });
-    if(status==="Paid"&&s.status==="Paid"&&s.actor===u.id&&staff(u))return {id};const courier = u.role === "rider";
+    if (
+      status === "Paid" &&
+      s.status === "Paid" &&
+      s.actor === u.id &&
+      staff(u)
+    )
+      return { id };
+    const courier = u.role === "rider";
     allow(
       (s.status === "Reserved" &&
         s.actor === u.id &&
@@ -157,7 +179,9 @@ export async function transition(u: User, branch: number, input: unknown) {
       where: { id, status: s.status },
       data: {
         status,
-        ...(["Delivered","Cancelled"].includes(status)?{location:"",otp:""}:{}),
+        ...(["Delivered", "Cancelled"].includes(status)
+          ? { location: "", otp: "" }
+          : {}),
         ...(courier ? { rider: u.id } : {}),
       },
     });

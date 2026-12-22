@@ -24,7 +24,9 @@ import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "crypto";
 import { z } from "zod";
 import { db, allow, staff, manage, checkout, transition } from "./trade";
-if(process.env.DEMO!=="true"&&(process.env.JWT_SECRET?.length??0)<32)throw Error("Set JWT_SECRET to at least 32 characters outside demo mode");const secret = process.env.JWT_SECRET || randomBytes(48).toString("hex");
+if (process.env.DEMO !== "true" && (process.env.JWT_SECRET?.length ?? 0) < 32)
+  throw Error("Set JWT_SECRET to at least 32 characters outside demo mode");
+const secret = process.env.JWT_SECRET || randomBytes(48).toString("hex");
 let io: Server;
 const login = z.object({
   id: z.string().regex(/^[a-z0-9_-]{4,40}$/),
@@ -33,7 +35,9 @@ const login = z.object({
 async function context(r: Request) {
   let id;
   try {
-    const header=r.headers.authorization||""; if(!/^Bearer /i.test(header))throw new UnauthorizedException(); id = jwt.verify(header.slice(7),secret,{algorithms:["HS256"]})
+    const header = r.headers.authorization || "";
+    if (!/^Bearer /i.test(header)) throw new UnauthorizedException();
+    id = jwt.verify(header.slice(7), secret, { algorithms: ["HS256"] })
       .sub as string;
   } catch {
     throw new UnauthorizedException("Sign in again");
@@ -48,7 +52,12 @@ async function context(r: Request) {
         : { id: u.branch },
     orderBy: { id: "asc" },
   });
-  if(r.query.branch!==undefined && (typeof r.query.branch!=="string"||!/^[1-9]\d*$/.test(r.query.branch)))throw new BadRequestException("Invalid branch"); const branch = Number(r.query.branch || stores[0]?.id);
+  if (
+    r.query.branch !== undefined &&
+    (typeof r.query.branch !== "string" || !/^[1-9]\d*$/.test(r.query.branch))
+  )
+    throw new BadRequestException("Invalid branch");
+  const branch = Number(r.query.branch || stores[0]?.id);
   allow(stores.some((s) => s.id === branch));
   return { u, branch, stores };
 }
@@ -157,11 +166,14 @@ class Api {
             ["Placed", "Reserved", "Packed", "On route"].includes(s.status),
         )
         .map((s) => ({
-          ...s,actor:rider&&!s.rider?undefined:s.actor,feedback:rider?"":s.feedback,rating:rider?0:s.rating,
+          ...s,
+          actor: rider && !s.rider ? undefined : s.actor,
+          feedback: rider ? "" : s.feedback,
+          rating: rider ? 0 : s.rating,
           location: s.status === "On route" ? s.location : "",
           ticket: rider ? "" : s.ticket,
           reply: rider ? "" : s.reply,
-          otp: s.actor === u.id && s.status==="On route" ? s.otp : undefined,
+          otp: s.actor === u.id && s.status === "On route" ? s.otp : undefined,
           address: rider && !s.rider ? "" : s.address,
           lines: (s.lines as any[]).map((l) => ({
             ...l,
@@ -184,7 +196,9 @@ class Api {
         reply: z.string().trim().min(1).max(300).optional(),
       })
       .parse(b);
-    if([location,ticket,reply,rating].filter(Boolean).length!==1)throw new BadRequestException("Send one service action");const s = await db.sale.findFirstOrThrow({ where: { id, branch } });
+    if ([location, ticket, reply, rating].filter(Boolean).length !== 1)
+      throw new BadRequestException("Send one service action");
+    const s = await db.sale.findFirstOrThrow({ where: { id, branch } });
     if (location) {
       allow(s.status === "On route" && s.rider === u.id);
       await db.sale.updateMany({
@@ -235,7 +249,11 @@ class Api {
         amount: z.int().min(0).max(100000000),
       })
       .parse(b);
-    if(kind==="Supplier"?amount!==0:amount===0)throw new BadRequestException("Use zero for suppliers and a positive amount for financial entries");return notify(
+    if (kind === "Supplier" ? amount !== 0 : amount === 0)
+      throw new BadRequestException(
+        "Use zero for suppliers and a positive amount for financial entries",
+      );
+    return notify(
       await db.event.create({
         data: {
           branch,
@@ -274,7 +292,11 @@ class Api {
       await db.$transaction(async (t) => {
         const where = { branch_sku: { branch, sku } },
           item = await t.stock.findUnique({ where });
-        if (target) { if(item?.expiry&&item.expiry.getTime()<=Date.now())throw new BadRequestException("Expired items cannot be transferred");
+        if (target) {
+          if (item?.expiry && item.expiry.getTime() <= Date.now())
+            throw new BadRequestException(
+              "Expired items cannot be transferred",
+            );
           allow(
             qty > 0 &&
               target !== branch &&
@@ -284,11 +306,20 @@ class Api {
                   s.org === stores.find((a) => a.id === branch)?.org,
               ),
           );
-          const dest=await t.stock.findUniqueOrThrow({where:{branch_sku:{branch:target,sku}}})
-if(dest.name!==item?.name)throw new BadRequestException("Destination SKU mismatch")
-await t.stock.update({
-where:{branch_sku:{branch:target,sku}},
-data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.expiry)?item.expiry:undefined},
+          const dest = await t.stock.findUniqueOrThrow({
+            where: { branch_sku: { branch: target, sku } },
+          });
+          if (dest.name !== item?.name)
+            throw new BadRequestException("Destination SKU mismatch");
+          await t.stock.update({
+            where: { branch_sku: { branch: target, sku } },
+            data: {
+              qty: { increment: qty },
+              expiry:
+                item.expiry && (!dest.expiry || item.expiry < dest.expiry)
+                  ? item.expiry
+                  : undefined,
+            },
           });
           await t.event.create({
             data: {
@@ -304,7 +335,8 @@ data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.ex
         if (item) {
           if (item.qty + delta < 0)
             throw new BadRequestException("Insufficient stock");
-          const mutation=await t.stock.updateMany({where:{branch,sku,qty:{gte:Math.max(0,-delta)}},
+          const mutation = await t.stock.updateMany({
+            where: { branch, sku, qty: { gte: Math.max(0, -delta) } },
             data: {
               qty: { increment: delta },
               price,
@@ -313,7 +345,11 @@ data:{qty:{increment:qty},expiry:item.expiry&&(!dest.expiry||item.expiry<dest.ex
               expiry: expiry ? new Date(expiry) : undefined,
             },
           });
-        if(!mutation.count)throw new BadRequestException("Inventory changed. Refresh and retry");} else {
+          if (!mutation.count)
+            throw new BadRequestException(
+              "Inventory changed. Refresh and retry",
+            );
+        } else {
           if (!name || !price || !category || delta < 0)
             throw new BadRequestException("Check new product");
           await t.stock.create({
@@ -390,13 +426,46 @@ function notify<T>(value: T) {
 class App {}
 async function start() {
   const app = await NestFactory.create(App);
-  app.use((_req:Request,res:Response,next:NextFunction)=>{res.set("Cache-Control","no-store");res.set("X-Content-Type-Options","nosniff");next()});app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000" });
-  app.use(rateLimit({ windowMs:60000,standardHeaders:true,legacyHeaders:false,message:{status:429,message:"Too many requests. Wait a minute and try again."},limit: 180 }));
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.set("Cache-Control", "no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+    next();
+  });
+  app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000" });
+  app.use(
+    rateLimit({
+      windowMs: 60000,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        status: 429,
+        message: "Too many requests. Wait a minute and try again.",
+      },
+      limit: 180,
+    }),
+  );
   app.use(
     ["/api/login", "/api/register"],
-    rateLimit({ windowMs:60000,standardHeaders:true,legacyHeaders:false,message:{status:429,message:"Too many requests. Wait a minute and try again."},limit: 15 }),
+    rateLimit({
+      windowMs: 60000,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        status: 429,
+        message: "Too many requests. Wait a minute and try again.",
+      },
+      limit: 15,
+    }),
   );
-  app.use("/api/status",rateLimit({windowMs:60000,limit:30,message:{status:429,message:"Wait before updating another order"}}));io = new Server(app.getHttpServer(), {
+  app.use(
+    "/api/status",
+    rateLimit({
+      windowMs: 60000,
+      limit: 30,
+      message: { status: 429, message: "Wait before updating another order" },
+    }),
+  );
+  io = new Server(app.getHttpServer(), {
     cors: { origin: process.env.WEB_ORIGIN || "http://localhost:3000" },
   });
   await app.listen(4000, "0.0.0.0");

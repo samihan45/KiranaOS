@@ -531,8 +531,105 @@ summary b {
   }
 }
 
-.quick{display:none}@media(max-width:740px){.quick{display:flex;position:fixed;bottom:14px;left:5%;width:90%;z-index:3;box-shadow:0 6px 18px #0003}.shell main{padding-bottom:84px}#basket{scroll-margin-top:10px}}
+.quick {
+  display: none;
+}
+@media (max-width: 740px) {
+  .quick {
+    display: flex;
+    position: fixed;
+    bottom: 14px;
+    left: 5%;
+    width: 90%;
+    z-index: 3;
+    box-shadow: 0 6px 18px #0003;
+  }
+  .shell main {
+    padding-bottom: 84px;
+  }
+  #basket {
+    scroll-margin-top: 10px;
+  }
+}
 
-:focus-visible{outline:3px solid var(--green);outline-offset:3px}.dark .urgent{color:#ff9485}.dark .metrics article:first-child small{color:#d5f8e9}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+.dark .urgent {
+  color: #ff9485;
+}
+.dark .metrics article:first-child small {
+  color: #d5f8e9;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 
-.metrics article{margin-bottom:0;display:grid;gap:7px}.metrics{margin-bottom:18px}.metrics article:first-child{background:linear-gradient(115deg,#043c32,#087555)}.metrics strong{font-variant-numeric:tabular-nums}.metrics small:first-child{text-transform:uppercase;font-size:11px;letter-spacing:.09em}.metrics strong{margin:0}.grid{margin-top:10px}.product:hover{border-color:var(--green)}.shell header{padding-bottom:18px;border-bottom:1px solid var(--edge)}.pair article>section:first-child{padding-top:0}.pair article h3{margin-top:16px}.recharts-wrapper{font-size:12px}@media(max-width:740px){article section{flex-wrap:wrap}.row select{max-width:100%}.metrics{margin-bottom:14px}.metrics small{font-size:11px}.metrics strong{overflow-wrap:anywhere}.grid{gap:8px}.overlay .row{flex-wrap:wrap}}
+.metrics article {
+  margin-bottom: 0;
+  display: grid;
+  gap: 7px;
+}
+.metrics {
+  margin-bottom: 18px;
+}
+.metrics article:first-child {
+  background: linear-gradient(115deg, #043c32, #087555);
+}
+.metrics strong {
+  font-variant-numeric: tabular-nums;
+}
+.metrics small:first-child {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+}
+.metrics strong {
+  margin: 0;
+}
+.grid {
+  margin-top: 10px;
+}
+.product:hover {
+  border-color: var(--green);
+}
+.shell header {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.pair article > section:first-child {
+  padding-top: 0;
+}
+.pair article h3 {
+  margin-top: 16px;
+}
+.recharts-wrapper {
+  font-size: 12px;
+}
+@media (max-width: 740px) {
+  article section {
+    flex-wrap: wrap;
+  }
+  .row select {
+    max-width: 100%;
+  }
+  .metrics {
+    margin-bottom: 14px;
+  }
+  .metrics small {
+    font-size: 11px;
+  }
+  .metrics strong {
+    overflow-wrap: anywhere;
+  }
+  .grid {
+    gap: 8px;
+  }
+  .overlay .row {
+    flex-wrap: wrap;
+  }
+}
