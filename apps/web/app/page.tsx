@@ -721,7 +721,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                   >
                     Low stock
                   </button>
-                  <button onClick={() => save(products)}>Export CSV</button>
+                  <button onClick={() => save(matching)}>Export CSV</button>
                 </div>
                 <article>
                   <details>
@@ -885,7 +885,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                   <button
                     onClick={() =>
                       save(
-                        orders.map(
+                        visibleOrders.map(
                           ({ id, created, status, total, payment }) => ({
                             id,
                             created,
