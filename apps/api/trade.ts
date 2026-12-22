@@ -133,7 +133,7 @@ export async function transition(u: User, branch: number, input: unknown) {
     .parse(input);
   return db.$transaction(async (t) => {
     const s = await t.sale.findFirstOrThrow({ where: { id, branch } });
-    const courier = u.role === "rider";
+    if(status==="Paid"&&s.status==="Paid"&&s.actor===u.id&&staff(u))return {id};const courier = u.role === "rider";
     allow(
       (s.status === "Reserved" &&
         s.actor === u.id &&
