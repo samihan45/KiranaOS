@@ -161,7 +161,7 @@ class Api {
           location: s.status === "On route" ? s.location : "",
           ticket: rider ? "" : s.ticket,
           reply: rider ? "" : s.reply,
-          otp: s.actor === u.id ? s.otp : undefined,
+          otp: s.actor === u.id && s.status==="On route" ? s.otp : undefined,
           address: rider && !s.rider ? "" : s.address,
           lines: (s.lines as any[]).map((l) => ({
             ...l,
