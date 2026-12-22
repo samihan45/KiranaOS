@@ -395,7 +395,7 @@ async function start() {
     ["/api/login", "/api/register"],
     rateLimit({ windowMs:60000,standardHeaders:true,legacyHeaders:false,message:{status:429,message:"Too many requests. Wait a minute and try again."},limit: 15 }),
   );
-  io = new Server(app.getHttpServer(), {
+  app.use("/api/status",rateLimit({windowMs:60000,limit:30,message:{status:429,message:"Wait before updating another order"}}));io = new Server(app.getHttpServer(), {
     cors: { origin: process.env.WEB_ORIGIN || "http://localhost:3000" },
   });
   await app.listen(4000, "0.0.0.0");
