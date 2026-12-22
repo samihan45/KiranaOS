@@ -1314,7 +1314,7 @@ function Overview({
       <div className="pair">
         <article>
           <section><h3>Replenish for</h3><select aria-label="Stock horizon" value={horizon} onChange={e=>plan(+e.target.value)}>{[3,7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}</select></section>
-          <small>Based on the past 30 days</small>
+          <small>Based on the past 30 days</small>{restock.length>0&&<button onClick={()=>save(restock.map(({name,sku,qty,need})=>({name,sku,qty,need})))}>Export reorder list</button>}
           {!restock.length && <p>Current stock covers expected demand.</p>}
           {restock.slice(0, 8).map((p) => (
             <section key={p.sku}>
