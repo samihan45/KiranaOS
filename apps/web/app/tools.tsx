@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from "react";
+import { ScanBarcode } from "lucide-react";
+export function Camera({ onRead }: { onRead: (s: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [open, toggle] = useState(false);
+  const [error, set] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    let stop = () => {},
+      done = false;
+    import("@zxing/browser")
+      .then(async (m) => {
+        if (done) return;
+        const ctl =
+          await new m.BrowserMultiFormatReader().decodeFromVideoDevice(
+            undefined,
+            video.current!,
+            (result) => {
+              if (result && !done) {
+                onRead(result.getText());
+                toggle(false);
+              }
+            },
+          );
+        if (done) ctl.stop();
+        stop = () => ctl.stop();
+      })
+      .catch(() => {
+        set("Camera unavailable. Type the barcode.");
+        toggle(false);
+      });
+    return () => {
+      done = true;
+      stop();
+    };
+  }, [open]);
+  return (
+    <>
+      <button
+        aria-label="Scan barcode"
+        onClick={() => {
+          set("");
+          toggle(!open);
+        }}
+      >
+        <ScanBarcode />
+      </button>
+      {open && <video ref={video} style={{ width: 180 }} />}
+      {error}
+    </>
+  );
+}
+export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
+  const [status, set] = useState("");
+  return (
+    <details>
+      <summary>Import Excel or CSV</summary>
+      <p>
+        Use columns sku, name, category, qty, price, cost, tax in that order.
+        Prices in rupees. Quantities add to existing stock. Up to 50 rows.
+      </p>
+      <input
+        type="file"
+        accept=".xlsx,.csv"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          let count = 0;
+          try {
+            if (file.size > 1000000) throw Error("Maximum file size 1 MB");
+            const rows: any[][] = [];
+            if (file.name.endsWith(".csv")) {
+              for (const row of (await file.text()).trim().split(/\r?\n/))
+                rows.push(row.split(","));
+            } else {
+              const { Workbook } = await import("exceljs");
+              const book = new Workbook();
+              await book.xlsx.load(await file.arrayBuffer());
+              book.worksheets[0].eachRow((r) =>
+                rows.push((r.values as any[]).slice(1)),
+              );
+            }
+            if (
+              rows
+                .shift()
+                ?.map((x) => String(x).trim())
+                .join(",") !== "sku,name,category,qty,price,cost,tax" ||
+              rows.length > 50
+            )
+              throw Error("Check header and row limit");
+            if (!confirm("Add stock from " + rows.length + " rows?")) return;
+            for (const [sku, name, category, qty, price, cost, tax] of rows) {
+              if (
+                !sku ||
+                !name ||
+                !category ||
+                !(await submit({
+                  sku: String(sku),
+                  name,
+                  category,
+                  qty: +qty,
+                  price: Math.round(price * 100),
+                  cost: Math.round(cost * 100),
+                  tax: +tax,
+                }))
+              )
+                throw Error("Check row " + (count + 2));
+              set(++count + " rows applied");
+            }
+          } catch (e: any) {
+            set(count + " rows applied. " + e.message);
+          }
+        }}
+      />
+      {status}
+    </details>
+  );
+}
+export function Nearby({
+  stores,
+  choose,
+}: {
+  stores: { id: number; name: string }[];
+  choose: (b: number) => void;
+}) {
+  const [note, set] = useState("");
+  return (
+    <>
+      <button
+        onClick={() =>
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const coords = [
+                [0, 0],
+                [18.65, 73.76],
+                [18.66, 73.77],
+                [18.65, 73.74],
+                [18.62, 73.8],
+                [18.6, 73.76],
+              ];
+              const distance = (id: number) =>
+                Math.hypot(
+                  coords[id][0] - pos.coords.latitude,
+                  (coords[id][1] - pos.coords.longitude) * 0.947,
+                ) * 111;
+              const s = stores
+                .filter((s) => coords[s.id])
+                .sort((a, b) => distance(a.id) - distance(b.id))[0];
+              if (
+                s &&
+                confirm(
+                  "Switch to " +
+                    s.name +
+                    " (~" +
+                    distance(s.id).toFixed(1) +
+                    " km)? This clears your cart.",
+                )
+              )
+                choose(s.id);
+            },
+            () => set("Location unavailable. Select a store manually."),
+          )
+        }
+      >
+        Find nearest demo shop
+      </button>
+      {note}
+    </>
+  );
+}
