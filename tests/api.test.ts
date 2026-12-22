@@ -178,3 +178,8 @@ const before=await count()
 assert.equal((await call('sales',t,{id,items:[{sku,qty:1}],payment:'COD',address:'Test lane'})).status,201)
 const cancel=()=>call('status',t,{id,status:'Cancelled'})
 assert.equal((await cancel()).status,201);assert.equal((await cancel()).status,403);assert.equal(await count(),before)});
+
+test("simultaneous stock corrections cannot produce negative inventory",async()=>{const t=await sign("owner"),sku=randomUUID().slice(0,12)
+await call('stock',t,{sku,name:'Single',category:'Tea',price:100,qty:1})
+const rs=await Promise.all([1,2].map(()=>call('stock',t,{sku,qty:-1})))
+assert.deepEqual(rs.map(r=>r.status).sort(),[201,400])});
