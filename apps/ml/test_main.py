@@ -34,3 +34,7 @@ class TestAnalytics(unittest.TestCase):
     def test_pair(self):
         result = analyse([bill(names=("Tea", "Milk", "Tea"))])
         self.assertEqual(result["pairs"], [(("Milk", "Tea"), 1)])
+
+    def test_growth(self):
+        self.assertIsNone(analyse([bill()])["growth"])
+        self.assertEqual(analyse([bill(7), bill(0, 1800)])["growth"], 50)
