@@ -25,6 +25,14 @@ const { chromium } = require(process.cwd() + "/node_modules/playwright");
         await p.getByText("2 orders", { exact: true }).first().waitFor();
       }
       if (role === "customer" || role === "cashier") {
+        if (
+          await p
+            .locator(".chips button")
+            .evaluateAll((nodes) =>
+              nodes.some((n) => n.scrollWidth > n.clientWidth + 1),
+            )
+        )
+          throw Error("Clipped category labels");
         await p.getByText("+ Add").first().click();
         if (role === "customer")
           await p.locator("[name=address]").fill("Demo street Pune");
