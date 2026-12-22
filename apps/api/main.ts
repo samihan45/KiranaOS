@@ -274,7 +274,7 @@ class Api {
       await db.$transaction(async (t) => {
         const where = { branch_sku: { branch, sku } },
           item = await t.stock.findUnique({ where });
-        if (target) {
+        if (target) { if(item?.expiry&&item.expiry.getTime()<=Date.now())throw new BadRequestException("Expired items cannot be transferred");
           allow(
             qty > 0 &&
               target !== branch &&
