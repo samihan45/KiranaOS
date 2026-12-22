@@ -59,6 +59,8 @@ export async function checkout(u: User, branch: number, input: unknown) {
     const existing = await t.sale.findUnique({ where: { id: b.id } });
     if (existing) {
       allow(existing.actor === u.id && existing.branch === branch);
+const saved=existing.lines as {sku:string,qty:number}[];
+if(existing.payment!==b.payment||existing.cash!==b.cash||saved.length!==b.items.length||!saved.every(l=>b.items.some(i=>l.sku===i.sku&&l.qty===i.qty)))throw new ConflictException("Sale ID belongs to a different basket");
       return { id: b.id };
     }
     const lines = [];
