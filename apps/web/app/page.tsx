@@ -206,7 +206,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
         discount(0);
         code("");
         key.current = "";
-        show("Orders");
+        findOrder("");chooseState("");show("Orders");
       }
       say("Saved successfully");
       await load(branch);
@@ -252,7 +252,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       [p.sku]: Math.max(0, Math.min(100, p.qty, (c[p.sku] || 0) + n)),
     }));
   }
-  const [query,findOrder]=useState("");const visibleOrders=orders.filter(s=>(s.id+" "+s.payment).toLowerCase().includes(query.trim().toLowerCase()));const history = new Set(
+  const [query,findOrder]=useState("");const [state,chooseState]=useState("");const visibleOrders=orders.filter(s=>!state||state===s.status).filter(s=>(s.id+" "+s.payment).toLowerCase().includes(query.trim().toLowerCase()));const history = new Set(
     orders
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
@@ -900,7 +900,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                     Export CSV
                   </button>
                 </section>
-                {!visibleOrders.length && <p>No matching orders.</p>}
+                <div className="chips">{["",...new Set(orders.map(o=>o.status))].map(k=><button key={k} className={state===k?"active":""} onClick={()=>chooseState(k)}>{k||"All"} · {k?orders.filter(s=>s.status===k).length:orders.length}</button>)}</div>{!visibleOrders.length && <p>No matching orders.</p>}
                 {visibleOrders.map((s) => {
                   const step = (status: string) => (
                     <button
