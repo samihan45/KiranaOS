@@ -74,10 +74,12 @@ def analyse(rows: list[Bill]):
             flags = IsolationForest(random_state=42, contamination=0.03).fit_predict([[v] for v in series])
             anomalies = [d for d, flag in zip(days[-len(series)-1:-1], flags) if flag < 0]
         expected, mae = forecast(series)
+    baseline = (round(sum(abs(a-b) for a, b in zip(series[-7:], series[-14:-7])) / 7)
+                if expected is not None else None)
     current = sum(daily[d] for d in days[-7:])
     previous = sum(daily[d] for d in days[-14:-7])
     growth = round(100 * (current - previous) / previous, 1) if previous else None
     return dict(growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 average=round(sum(daily.values()) / max(1, sum(volume.values()))),
-                margin=margin, channels=channels, segments=segments, anomalies=anomalies,
+                baseline=baseline, margin=margin, channels=channels, segments=segments, anomalies=anomalies,
                 leaders=units.most_common(5), pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
