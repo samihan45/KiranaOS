@@ -48,7 +48,7 @@ async function context(r: Request) {
         : { id: u.branch },
     orderBy: { id: "asc" },
   });
-  const branch = Number(r.query.branch || stores[0]?.id);
+  if(r.query.branch!==undefined && (typeof r.query.branch!=="string"||!/^[1-9]\d*$/.test(r.query.branch)))throw new BadRequestException("Invalid branch"); const branch = Number(r.query.branch || stores[0]?.id);
   allow(stores.some((s) => s.id === branch));
   return { u, branch, stores };
 }
