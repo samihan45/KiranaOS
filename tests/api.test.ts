@@ -166,3 +166,9 @@ test("expired goods cannot be sold or transferred",async()=>{const t=await sign(
 await call('stock',t,{sku,name:'Old',category:'Milk',price:100,expiry:'2000-01-01',qty:4})
 assert.equal((await call('sales',t,{id:randomUUID(),payment:'Cash',items:[{sku,qty:1}]})).status,409)
 assert.equal((await call('stock',t,{sku,target:2,qty:1})).status,400)});
+
+test("parallel retries deduct stock only once and reject changed baskets",async()=>{const t=await sign('cashier'),sku='8900000000000',count=async()=>(await db.stock.findFirstOrThrow({where:{branch:1,sku}})).qty
+const before=await count(),sale={id:randomUUID(),items:[{sku,qty:1}],payment:'Cash'}
+const results=await Promise.all([1,2].map(()=>call('sales',t,sale)))
+assert.ok(results.every(r=>r.status===201));assert.equal(await count(),before-1)
+assert.equal((await call('sales',t,{...sale,items:[{sku,qty:2}]})).status,409)});
