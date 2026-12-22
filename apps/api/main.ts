@@ -390,10 +390,10 @@ class App {}
 async function start() {
   const app = await NestFactory.create(App);
   app.use((_req:Request,res:Response,next:NextFunction)=>{res.set("Cache-Control","no-store");res.set("X-Content-Type-Options","nosniff");next()});app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000" });
-  app.use(rateLimit({ windowMs: 60000, limit: 180 }));
+  app.use(rateLimit({ windowMs:60000,standardHeaders:true,legacyHeaders:false,message:{status:429,message:"Too many requests. Wait a minute and try again."},limit: 180 }));
   app.use(
     ["/api/login", "/api/register"],
-    rateLimit({ windowMs: 60000, limit: 15 }),
+    rateLimit({ windowMs:60000,standardHeaders:true,legacyHeaders:false,message:{status:429,message:"Too many requests. Wait a minute and try again."},limit: 15 }),
   );
   io = new Server(app.getHttpServer(), {
     cors: { origin: process.env.WEB_ORIGIN || "http://localhost:3000" },
