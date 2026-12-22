@@ -153,3 +153,5 @@ test("purchase receipts apply only once", async () => {
 test("invalid credentials and rejected privilege escalation",async()=>{assert.equal((await call('login','',{id:'owner',password:'invalidpass'})).status,401)
 const reg=await call('register','',{id:randomUUID(),password:'CustomerPassword',role:'admin'})
 assert.equal((await call('workspace',reg.data.token)).data.role,'customer')});
+
+test("ambiguous or malformed branch parameters",async()=>{const t=await sign('owner');for(const q of ['-1','1.0','1&branch=2'])assert.equal((await call('workspace?branch='+q,t)).status,400)});
