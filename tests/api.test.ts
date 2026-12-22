@@ -155,3 +155,5 @@ const reg=await call('register','',{id:randomUUID(),password:'CustomerPassword',
 assert.equal((await call('workspace',reg.data.token)).data.role,'customer')});
 
 test("ambiguous or malformed branch parameters",async()=>{const t=await sign('owner');for(const q of ['-1','1.0','1&branch=2'])assert.equal((await call('workspace?branch='+q,t)).status,400)});
+
+test("cashier and customer financial visibility",async()=>{for(const role of ['cashier','customer']){const t=await sign(role),w=(await call("workspace",t)).data;assert.ok(w.stock.length);assert.ok(w.stock.every((i:any)=>!("cost" in i)));assert.equal((await call("analytics",t)).status,403)}});
