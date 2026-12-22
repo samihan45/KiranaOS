@@ -187,3 +187,6 @@ assert.deepEqual(rs.map(r=>r.status).sort(),[201,400])});
 test("ledger sign conventions and invalid amounts",async()=>{const t=await sign('cashier')
 for(const [kind,amount] of [['Supplier',2],['Credit',0],['Expense',-1]])assert.equal((await call('ledger',t,{label:'Sample',kind,amount})).status,400)
 assert.equal((await call('ledger',t,{label:'Sample',kind:'Repayment',amount:100})).data.amount,-100)});
+
+test("suspension invalidates an existing session immediately",async()=>{const admin=await sign('admin'),id='buyer155',t=await sign(id)
+try{await call('users',admin,{id,active:false});assert.equal((await call('workspace',t)).status,401)}finally{await call('users',admin,{id,active:true})}});
