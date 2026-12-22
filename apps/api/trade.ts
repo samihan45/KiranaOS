@@ -50,7 +50,7 @@ export async function checkout(u: User, branch: number, input: unknown) {
     online = u.role === "customer";
   allow(online || staff(u));if(new Set(b.items.map(i=>i.sku)).size!==b.items.length)throw new BadRequestException("Combine duplicate products into one line");
   if (
-    online !== (b.payment === "COD") ||
+    (online&&(b.reserve||b.discount!==0))||(!online&&b.coupon!=="")||online !== (b.payment === "COD") ||
     (online && b.address.length < 6) ||
     (b.coupon && b.coupon !== "LOCAL10")
   )
