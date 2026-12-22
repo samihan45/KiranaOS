@@ -572,10 +572,10 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                           <section>
                             {money(p.price)}
                             <button
-                              disabled={expired || p.qty < 1}
+                              disabled={expired||p.qty<1||(cart[p.sku]||0)>=Math.min(p.qty,100)}
                               onClick={() => adjust(p, 1)}
                             >
-                              + Add
+                              {cart[p.sku]?"+ Add · "+cart[p.sku]:"+ Add"}
                             </button>
                           </section>
                         </article>
