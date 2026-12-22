@@ -16,7 +16,7 @@ import {
   HttpException,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { Request } from "express";
+import { Response, NextFunction, Request } from "express";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { hash, verify } from "argon2";
@@ -389,7 +389,7 @@ function notify<T>(value: T) {
 class App {}
 async function start() {
   const app = await NestFactory.create(App);
-  app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000" });
+  app.use((_req:Request,res:Response,next:NextFunction)=>{res.set("Cache-Control","no-store");res.set("X-Content-Type-Options","nosniff");next()});app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000" });
   app.use(rateLimit({ windowMs: 60000, limit: 180 }));
   app.use(
     ["/api/login", "/api/register"],
