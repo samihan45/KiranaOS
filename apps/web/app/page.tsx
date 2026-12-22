@@ -1291,7 +1291,7 @@ function Overview({
             </AreaChart>
           </ResponsiveContainer><details><summary>Daily breakdown</summary>{chart.map((r:Row)=><section key={r.day}>{r.day}<span>{r.orders} orders</span><b>{money(r.sales*100)}</b></section>)}</details>
           <small>
-            ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)}
+            ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)} · Same weekday last week {money(a.baseline)}
           </small>
         </article>
         <article>
