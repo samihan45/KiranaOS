@@ -1200,7 +1200,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
             )}
             {receipt.lines.map((l: Row, i: number) => (
               <section key={i}>
-                {l.name} × {l.qty}
+                <span>{l.name} × {l.qty}<small>{money(l.price)} each · {l.tax}% tax included</small></span>
                 <b>{money(l.qty * l.price)}</b>
               </section>
             ))}
