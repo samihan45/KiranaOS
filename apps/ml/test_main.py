@@ -22,3 +22,8 @@ class TestAnalytics(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(len(analyse([])["chart"]), 30)
+
+    def test_window(self):
+        result = analyse([bill(29), bill(30), bill(366)])
+        self.assertEqual(result["units"]["Tea"], 2)
+        self.assertEqual(result["channels"]["Cash"], 2400)
