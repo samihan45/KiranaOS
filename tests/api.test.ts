@@ -197,3 +197,9 @@ test("invalid split payment rolls back reserved stock",async()=>{const t=await s
 const before=await count()
 for(const cash of [0,9999999])assert.equal((await call('sales',t,{id:randomUUID(),payment:'Cash + UPI',cash,items:[{sku,qty:1}]})).status,400)
 assert.equal(await count(),before)});
+
+test("delivery jobs conceal addresses and codes before pickup",async()=>{const t=await sign('customer'),id=randomUUID()
+await call('sales',t,{id,items:[{sku:'8900000000000',qty:1}],address:'Private address',payment:'COD'})
+await call('status',await sign('cashier'),{id,status:'Packed'})
+const job=(await call('workspace',await sign('rider'))).data.orders.find((s:any)=>s.id===id)
+assert.equal(job.address,'');assert.equal(job.otp,undefined);assert.equal(job.actor,undefined)});
