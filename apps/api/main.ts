@@ -184,7 +184,7 @@ class Api {
         reply: z.string().trim().min(1).max(300).optional(),
       })
       .parse(b);
-    const s = await db.sale.findFirstOrThrow({ where: { id, branch } });
+    if([location,ticket,reply,rating].filter(Boolean).length!==1)throw new BadRequestException("Send one service action");const s = await db.sale.findFirstOrThrow({ where: { id, branch } });
     if (location) {
       allow(s.status === "On route" && s.rider === u.id);
       await db.sale.updateMany({
