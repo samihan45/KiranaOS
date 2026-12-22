@@ -172,10 +172,11 @@ export default function Home() {
   useEffect(() => {
     if (!branch) return;
     const socket = io(base);
-    socket.on("changed", () => load(branch).catch(error));
+    let timer:ReturnType<typeof setTimeout>;function refresh(){clearTimeout(timer);timer=setTimeout(()=>load(branch).catch(error),350)}
+socket.on("changed",refresh);socket.io.on("reconnect",refresh);
     star(JSON.parse(localStorage.getItem("stars" + data?.id) || "[]"));
     return () => {
-      socket.disconnect();
+      clearTimeout(timer);socket.io.off("reconnect",refresh);socket.disconnect();
     };
   }, [branch]);
   useEffect(() => {
