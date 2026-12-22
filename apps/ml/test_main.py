@@ -38,3 +38,8 @@ class TestAnalytics(unittest.TestCase):
     def test_growth(self):
         self.assertIsNone(analyse([bill()])["growth"])
         self.assertEqual(analyse([bill(7), bill(0, 1800)])["growth"], 50)
+
+    def test_holdout(self):
+        rows = [bill(i) for i in range(1, 23)]
+        result = analyse(rows + [bill(0, 999999)])
+        self.assertEqual((result["expected"], result["baseline"]), (1200, 0))
