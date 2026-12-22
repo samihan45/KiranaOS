@@ -1297,10 +1297,7 @@ function Overview({
         <article>
           <h3>Branch sales · all time</h3>
           {a.comparison.map((b: Row) => (
-            <section key={b.name}>
-              {b.name}
-              <b>{money(b.revenue)}</b>
-            </section>
+            <div key={b.name}><section>{b.name}<b>{money(b.revenue)}</b></section><progress aria-label={b.name} style={{width:"100%",height:7,accentColor:"#059669"}} max={Math.max(1,...a.comparison.map((s:Row)=>s.revenue))} value={b.revenue}/></div>
           ))}
           <h3>Channel · 366d</h3>
           {Object.keys(a.channels).map((k) => (
