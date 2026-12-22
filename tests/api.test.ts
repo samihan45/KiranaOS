@@ -192,3 +192,8 @@ test("suspension invalidates an existing session immediately",async()=>{const ad
 try{await call('users',admin,{id,active:false});assert.equal((await call('workspace',t)).status,401)}finally{await call('users',admin,{id,active:true})}});
 
 test("admins cannot suspend their own account",async()=>{assert.equal((await call('users',await sign('admin'),{id:'admin',active:false})).status,403)});
+
+test("invalid split payment rolls back reserved stock",async()=>{const t=await sign('owner'),sku='8900000000000',count=async()=>(await db.stock.findFirstOrThrow({where:{branch:1,sku}})).qty
+const before=await count()
+for(const cash of [0,9999999])assert.equal((await call('sales',t,{id:randomUUID(),payment:'Cash + UPI',cash,items:[{sku,qty:1}]})).status,400)
+assert.equal(await count(),before)});
