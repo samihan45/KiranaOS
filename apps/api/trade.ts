@@ -81,7 +81,7 @@ export async function checkout(u: User, branch: number, input: unknown) {
       });
       lines.push({ sku, name, qty, price, tax, cost });
     }
-    const totals = amounts(lines, online ? (b.coupon ? 10 : 0) : b.discount);
+    if(b.payment!=="Cash + UPI"&&b.cash!==0)throw new BadRequestException("Unexpected split tender");const totals = amounts(lines, online ? (b.coupon ? 10 : 0) : b.discount);
     if (b.expected !== undefined && b.expected !== totals.total)
       throw new ConflictException("Prices changed. Review your bill");
     if (b.payment === "Cash + UPI" && (b.cash <= 0 || b.cash >= totals.total))
