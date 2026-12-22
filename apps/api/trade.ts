@@ -157,7 +157,7 @@ export async function transition(u: User, branch: number, input: unknown) {
       where: { id, status: s.status },
       data: {
         status,
-        ...(status === "Delivered" ? { location: "" } : {}),
+        ...(["Delivered","Cancelled"].includes(status)?{location:"",otp:""}:{}),
         ...(courier ? { rider: u.id } : {}),
       },
     });
