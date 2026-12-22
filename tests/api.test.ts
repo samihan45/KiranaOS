@@ -172,3 +172,9 @@ const before=await count(),sale={id:randomUUID(),items:[{sku,qty:1}],payment:'Ca
 const results=await Promise.all([1,2].map(()=>call('sales',t,sale)))
 assert.ok(results.every(r=>r.status===201));assert.equal(await count(),before-1)
 assert.equal((await call('sales',t,{...sale,items:[{sku,qty:2}]})).status,409)});
+
+test("cancelling an online order restores inventory exactly once",async()=>{const t=await sign('customer'),id=randomUUID(),sku='8900000000000',count=async()=>(await db.stock.findFirstOrThrow({where:{branch:1,sku}})).qty
+const before=await count()
+assert.equal((await call('sales',t,{id,items:[{sku,qty:1}],payment:'COD',address:'Test lane'})).status,201)
+const cancel=()=>call('status',t,{id,status:'Cancelled'})
+assert.equal((await cancel()).status,201);assert.equal((await cancel()).status,403);assert.equal(await count(),before)});
