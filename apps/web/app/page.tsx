@@ -245,7 +245,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
     const v = p.price * cart[p.sku];
     return a + v - Math.round((v * pct) / 100);
   }, 0);
-  function adjust(p: Row, n: number) {
+  function adjust(p: Row, n: number) {if(n>0&&(!p.qty||p.expiry&&Date.parse(p.expiry)<=Date.now())){say("Product unavailable");return}
     key.current = "";
     fill((c) => ({
       ...c,
