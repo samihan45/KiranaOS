@@ -1185,8 +1185,8 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
       )}
       {receipt && (
         <div className="overlay">
-          <article>
-            <h2>KiranaOS • Invoice</h2>
+          <article role="dialog" aria-modal="true" aria-label="Invoice">
+            <h2>KiranaOS • Invoice</h2><strong>{data?.stores.find((s:Row)=>s.id===receipt.branch)?.name}</strong>
             {receipt.id}
             <p>
               {new Date(receipt.created).toLocaleString()} · {receipt.payment} ·{" "}
