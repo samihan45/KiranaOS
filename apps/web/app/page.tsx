@@ -241,7 +241,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
   }, [branch]);
   const selected = products.filter((p) => cart[p.sku] > 0);
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
-  const total = selected.reduce((a, p) => {
+  const gross=selected.reduce((v,p)=>v+p.price*cart[p.sku],0);const total = selected.reduce((a, p) => {
     const v = p.price * cart[p.sku];
     return a + v - Math.round((v * pct) / 100);
   }, 0);
@@ -693,7 +693,7 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                         </button>
                       </>
                     )}
-                    <hr />
+                    <hr />{gross>total&&<><section>Subtotal {money(gross)}</section><section>Saved {money(gross-total)}</section></>}
                     <section>
                       Tax included<strong>{money(total)}</strong>
                     </section>
