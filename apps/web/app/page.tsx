@@ -600,9 +600,9 @@ if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="
                         {money(p.price * cart[p.sku])}
                       </b>
                       <div className="row">
-                        <button onClick={() => adjust(p, -1)}>−</button>
+                        <button aria-label={"Remove one "+p.name} onClick={() => adjust(p, -1)}>−</button>
                         {cart[p.sku]}
-                        <button onClick={() => adjust(p, 1)}>+</button>
+                        <button aria-label={"Add one "+p.name} onClick={() => adjust(p, 1)}>+</button>
                       </div>
                     </section>
                   ))}
