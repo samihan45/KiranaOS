@@ -157,7 +157,7 @@ class Api {
             ["Placed", "Reserved", "Packed", "On route"].includes(s.status),
         )
         .map((s) => ({
-          ...s,
+          ...s,actor:rider&&!s.rider?undefined:s.actor,feedback:rider?"":s.feedback,rating:rider?0:s.rating,
           location: s.status === "On route" ? s.location : "",
           ticket: rider ? "" : s.ticket,
           reply: rider ? "" : s.reply,
