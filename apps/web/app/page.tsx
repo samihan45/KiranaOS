@@ -1274,7 +1274,7 @@ function Overview({
             </select>
           </section>
           <section><strong>{metric==="sales"?money(chart.reduce((a:number,r:Row)=>a+r.sales,0)*100):chart.reduce((a:number,r:Row)=>a+r.orders,0)} · last {span} days</strong><button onClick={()=>save(chart)}>Export trend</button></section><ResponsiveContainer width="100%" height={230}>
-            <AreaChart data={chart}>
+            <AreaChart data={chart}><defs><linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.55}/><stop offset="100%" stopColor="#10b981" stopOpacity={0.02}/></linearGradient></defs>
               <XAxis
                 dataKey="day"
                 tickFormatter={(d) => d.slice(5)}
@@ -1284,12 +1284,12 @@ function Overview({
               <Area
                 type="monotone"
                 dataKey={metric}
-                fill="#61da9c"
+                fill="url(#sales-fill)"
                 stroke="#059669"
                 strokeWidth={3}
               />
             </AreaChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer><details><summary>Daily breakdown</summary>{chart.map((r:Row)=><section key={r.day}>{r.day}<span>{r.orders} orders</span><b>{money(r.sales*100)}</b></section>)}</details>
           <small>
             ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)}
           </small>
