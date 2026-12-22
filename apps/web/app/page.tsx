@@ -60,6 +60,7 @@ async function request(path: string, data?: Row) {
     body: data ? JSON.stringify(data) : undefined,
   });
   const result = await res.json();
+if(res.status===401&&sessionStorage.token&&path!=="login"){sessionStorage.removeItem("token");location.reload()}
   if (!res.ok) throw Error(result.message || "Try again later");
   return result;
 }
