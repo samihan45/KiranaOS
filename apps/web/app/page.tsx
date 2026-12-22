@@ -1,0 +1,1358 @@
+"use client";
+import { useState, useEffect, useRef, FormEvent } from "react";
+import {
+  ArrowRight,
+  ShoppingBag,
+  Store,
+  Truck,
+  Moon,
+  Sun,
+  Search,
+  LogOut,
+  Heart,
+  Check,
+  Printer,
+  MapPin,
+  ScanBarcode,
+  ChartNoAxesCombined,
+  Package,
+  Wallet,
+  Shield,
+  Settings,
+  ReceiptText,
+} from "lucide-react";
+import { AreaChart, Area, Tooltip, XAxis, ResponsiveContainer } from "recharts";
+import { Camera, Import, Nearby } from "./tools";
+import { set as storeValue, del, keys } from "idb-keyval";
+import { io } from "socket.io-client";
+type Row = Record<string, any>;
+const base = process.env.NEXT_PUBLIC_API || "http://localhost:4000";
+const money = (v: number) =>
+  v == null
+    ? "—"
+    : (v / 100).toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      });
+const pages: Row = {
+  Overview: ChartNoAxesCombined,
+  Shop: ShoppingBag,
+  Billing: ScanBarcode,
+  Inventory: Package,
+  Orders: ReceiptText,
+  Ledger: Wallet,
+  Delivery: Truck,
+  Users: Shield,
+  Settings,
+};
+const words: Row = {
+  हिन्दी: "सारांश दुकान बिलिंग स्टॉक ऑर्डर खाता डिलीवरी सदस्य सेटिंग्स",
+  मराठी: "आढावा दुकान बिलिंग साठा ऑर्डर खाते वितरण सदस्य सेटिंग्ज",
+};
+async function request(path: string, data?: Row) {
+  const res = await fetch(base + "/api/" + path, {
+    method: data ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + sessionStorage.token,
+      "Content-Type": "application/json",
+    },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  const result = await res.json();
+  if (!res.ok) throw Error(result.message || "Try again later");
+  return result;
+}
+function save(rows: Row[]) {
+  if (!rows.length) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        [Object.keys(rows[0]), ...rows.map(Object.values)]
+          .map((row) =>
+            row
+              .map(
+                (v) =>
+                  '"' +
+                  String(v)
+                    .replace(/^[=+@-]/, "'$&")
+                    .replaceAll('"', '""') +
+                  '"',
+              )
+              .join(","),
+          )
+          .join("\n"),
+      ],
+      { type: "text/csv" },
+    ),
+  );
+  a.download = "KiranaOS.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function form(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault();
+  return Object.fromEntries(new FormData(e.currentTarget)) as Record<
+    string,
+    string
+  >;
+}
+export default function Home() {
+  const [dark, theme] = useState(false),
+    [lang, language] = useState("English"),
+    [demo, setDemo] = useState(false),
+    [reg, register] = useState(false);
+  const [data, set] = useState<Row>(),
+    [analytics, report] = useState<Row>(),
+    [view, show] = useState(""),
+    [msg, say] = useState(""),
+    [busy, lock] = useState(false);
+  const [q, search] = useState(""),
+    [cat, filter] = useState("All"),
+    [cart, fill] = useState<Record<string, number>>({}),
+    [stars, star] = useState<string[]>([]),
+    [receipt, print] = useState<Row>(),
+    [off, discount] = useState(0),
+    [coupon, code] = useState(""),
+    [held, hold] = useState<Record<string, number>>({}),
+    [low, flag] = useState(false);
+  const [pay, payment] = useState("Cash");
+  const key = useRef(""),
+    seq = useRef(0);
+  const role = data?.role,
+    branch = data?.branch,
+    customer = role === "customer",
+    rider = role === "rider",
+    manager = ["admin", "owner", "manager"].includes(role);
+  const tabs = customer
+    ? ["Shop", "Orders"]
+    : rider
+      ? ["Delivery"]
+      : manager
+        ? [
+            "Overview",
+            "Billing",
+            "Inventory",
+            "Orders",
+            "Ledger",
+            ...(role === "admin" ? ["Users"] : []),
+          ]
+        : ["Billing", "Orders", "Ledger"];
+  const page = view || tabs[0],
+    products: Row[] = data?.stock || [],
+    orders: Row[] = data?.orders || [],
+    events: Row[] = data?.events || [];
+  const api = (path: string, b = branch) => path + (b ? "?branch=" + b : "");
+  function error(e: any) {
+    say(e.message);
+  }
+  async function load(b?: number) {
+    const tick = ++seq.current;
+    const next = await request(api("workspace", b));
+    if (tick !== seq.current) return;
+    set(next);
+    if (["owner", "manager", "admin"].includes(next.role)) {
+      request(api("analytics", next.branch))
+        .then((a) => {
+          if (tick === seq.current) report(a);
+        })
+        .catch(error);
+    }
+  }
+  useEffect(() => {
+    theme(localStorage.dark === "true");
+    language(localStorage.language || "English");
+    request("health")
+      .then((r) => setDemo(r.demo))
+      .catch(error);
+    if (sessionStorage.token) load().catch(error);
+  }, []);
+  useEffect(() => {
+    if (!branch) return;
+    const socket = io(base);
+    socket.on("changed", () => load(branch).catch(error));
+    star(JSON.parse(localStorage.getItem("stars" + data?.id) || "[]"));
+    return () => {
+      socket.disconnect();
+    };
+  }, [branch]);
+  useEffect(() => {
+    if (msg) {
+      const timer = setTimeout(() => say(""), 4500);
+      return () => clearTimeout(timer);
+    }
+  }, [msg]);
+  async function signin(body: Row, action = "login") {
+    lock(true);
+    try {
+      sessionStorage.token = (await request(action, body)).token;
+      await load();
+    } catch (e) {
+      error(e);
+    } finally {
+      lock(false);
+    }
+  }
+  async function post(path: string, body: Row) {
+    if (busy) return;
+    lock(true);
+    try {
+      const r = await request(api(path), body);
+      if (path === "sales") {
+        fill({});
+        discount(0);
+        code("");
+        key.current = "";
+        show("Orders");
+      }
+      say("Saved successfully");
+      await load(branch);
+      return r;
+    } catch (e) {
+      error(e);
+    } finally {
+      lock(false);
+    }
+  }
+  useEffect(() => {
+    if (!branch || !data) return;
+    const prefix = "paid:" + branch + ":" + data.id + ":";
+    async function flush() {
+      for (const k of await keys()) {
+        if (typeof k === "string" && k.startsWith(prefix)) {
+          const id = k.slice(prefix.length);
+          try {
+            await request(api("status", branch), { id, status: "Paid" });
+            await del(k);
+            say("Offline sale synced");
+            await load(branch);
+          } catch (e) {
+            say("Pending sale " + id.slice(-8) + " needs reconciliation");
+          }
+        }
+      }
+    }
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [branch]);
+  const selected = products.filter((p) => cart[p.sku] > 0);
+  const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
+  const total = selected.reduce((a, p) => {
+    const v = p.price * cart[p.sku];
+    return a + v - Math.round((v * pct) / 100);
+  }, 0);
+  function adjust(p: Row, n: number) {
+    key.current = "";
+    fill((c) => ({
+      ...c,
+      [p.sku]: Math.max(0, Math.min(100, p.qty, (c[p.sku] || 0) + n)),
+    }));
+  }
+  const history = new Set(
+    orders
+      .filter((s) => s.status === "Delivered")
+      .flatMap((s) => s.lines.map((l: Row) => l.sku)),
+  );
+  const matching = products.filter(
+    (p) =>
+      (cat === "All" ||
+        cat === p.category ||
+        (cat === "For you" && data?.suggestions.includes(p.sku)) ||
+        (cat === "Buy again" && history.has(p.sku)) ||
+        (cat === "Saved" && stars.includes(p.sku))) &&
+      (p.name + " " + p.sku).toLowerCase().includes(q.toLowerCase()) &&
+      (!low || page !== "Inventory" || p.qty < 10),
+  );
+  const brand = (
+    <strong className="brand">
+      <img width="33" height="33" alt="" src="/mark.svg" />
+      Kirana<span>OS</span>
+    </strong>
+  );
+  const toggle = (
+    <button
+      title="Switch theme"
+      onClick={() => {
+        localStorage.dark = String(!dark);
+        theme(!dark);
+      }}
+    >
+      {dark ? <Sun /> : <Moon />}
+    </button>
+  );
+  const balances: Record<string, number> = Object.create(null);
+  for (const e of events)
+    if (["Repayment", "Credit"].includes(e.kind))
+      balances[e.label] = (balances[e.label] || 0) + e.amount;
+  const finder = (
+    <div className="search">
+      <Camera
+        onRead={(v) => {
+          filter("All");
+          search(v);
+        }}
+      />
+      <Search />
+      <input
+        id="search"
+        placeholder="Search products or scan barcode"
+        value={q}
+        onChange={(e) => search(e.target.value)}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            matching.length === 1 &&
+            page !== "Inventory"
+          ) {
+            adjust(matching[0], 1);
+            search("");
+          }
+        }}
+      />
+    </div>
+  );
+  useEffect(() => {
+    function press(e: KeyboardEvent) {
+      const id: Row = {
+        F2: "search",
+        F8: "hold",
+        F9: "checkout",
+        F10: "print",
+      };
+      if (e.key === "Escape") print(undefined);
+      const el = document.getElementById(id[e.key]);
+      if (el) {
+        e.preventDefault();
+        e.key === "F2" ? el.focus() : el.click();
+      }
+    }
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, []);
+  return (
+    <div className={dark ? "dark root" : "root"}>
+      {msg && (
+        <button className="toast" role="status" onClick={() => say("")}>
+          {msg}
+        </button>
+      )}
+      {!data ? (
+        <main className="intro">
+          <header>
+            {brand}
+            {toggle}
+          </header>
+          <section className="hero">
+            <div>
+              <small>NEIGHBOURHOOD RETAIL / PUNE</small>
+              <h1>
+                One shelf.
+                <br />
+                Every <em>sale.</em>
+              </h1>
+              <p>
+                From the first milk delivery to the last counter bill. Shop
+                locally, manage stock and track every order in one place.
+              </p>
+              <div className="row">
+                <span>
+                  <ShoppingBag /> Shop
+                </span>
+                <span>
+                  <Store /> Sell
+                </span>
+                <span>
+                  <Truck /> Deliver
+                </span>
+              </div>
+            </div>
+            <article>
+              <h2>{reg ? "Create customer account" : "Welcome back"}</h2>
+              <form
+                onSubmit={(e) => signin(form(e), reg ? "register" : "login")}
+              >
+                <label>
+                  Username
+                  <input
+                    name="id"
+                    required
+                    minLength={4}
+                    placeholder="Your username"
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="8 or more characters"
+                  />
+                </label>
+                <button className="primary" disabled={busy}>
+                  {reg ? "Create account" : "Sign in"}
+                  <ArrowRight />
+                </button>
+              </form>
+              <button onClick={() => register(!reg)}>
+                {reg ? "Back to sign in" : "New shopper? Create account"}
+              </button>
+              {demo && (
+                <>
+                  <hr />
+                  <small>EXPLORE DEMO WORKSPACES</small>
+                  <div className="row">
+                    {[
+                      "owner",
+                      "customer",
+                      "cashier",
+                      "manager",
+                      "rider",
+                      "admin",
+                    ].map((id) => (
+                      <button
+                        disabled={busy}
+                        key={id}
+                        onClick={() => signin({ id, password: "Kirana@2026" })}
+                      >
+                        {id}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </article>
+          </section>
+        </main>
+      ) : (
+        <div className="shell">
+          <aside>
+            {brand}
+            <nav>
+              {[...tabs, "Settings"].map((t) => {
+                const Icon = pages[t];
+                return (
+                  <button
+                    key={t}
+                    className={page === t ? "active" : ""}
+                    onClick={() => {
+                      show(t);
+                      search("");
+                      filter("All");
+                    }}
+                  >
+                    <Icon />
+                    {words[lang]?.split(" ")[Object.keys(pages).indexOf(t)] ||
+                      t}
+                  </button>
+                );
+              })}
+            </nav>
+            <button
+              onClick={() => {
+                sessionStorage.clear();
+                location.reload();
+              }}
+            >
+              <LogOut />
+              Sign out
+            </button>
+          </aside>
+          <main>
+            <header>
+              <div>
+                <small>
+                  {role} / {data.id}
+                </small>
+                <h2>{page}</h2>
+              </div>
+              <div className="row">
+                <select
+                  aria-label="Store"
+                  value={branch}
+                  onChange={(e) => {
+                    report(undefined);
+                    fill({});
+                    hold({});
+                    key.current = "";
+                    load(+e.target.value).catch(error);
+                  }}
+                >
+                  {data.stores.map((s: Row) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                {toggle}
+              </div>
+            </header>
+            {page === "Overview" &&
+              (analytics ? (
+                <Overview a={analytics} products={products} events={events} />
+              ) : (
+                <article>Loading store analytics…</article>
+              ))}
+            {["Shop", "Billing"].includes(page) && (
+              <div className="split">
+                <section>
+                  {customer && (
+                    <div className="banner">
+                      <small>YOUR LOCAL MARKET</small>
+                      <h2>Fresh finds, closer to home.</h2>Save 10% with{" "}
+                      <b>LOCAL10</b> at checkout.
+                      <div style={{ color: "var(--fg)", marginTop: 14 }}>
+                        <Nearby
+                          stores={data.stores}
+                          choose={(b) => {
+                            fill({});
+                            key.current = "";
+                            load(b).catch(error);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {finder}
+                  <div className="chips">
+                    {[
+                      "All",
+                      ...(customer ? ["For you", "Saved", "Buy again"] : []),
+                      ...new Set(products.map((p) => p.category)),
+                    ].map((c) => (
+                      <button
+                        key={c}
+                        className={cat === c ? "active" : ""}
+                        onClick={() => filter(c)}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid">
+                    {matching.slice(0, 100).map((p) => {
+                      const expired =
+                        p.expiry && Date.parse(p.expiry) < Date.now();
+                      return (
+                        <article key={p.sku} className="product">
+                          <div className="icon">{p.icon}</div>
+                          {customer && (
+                            <button
+                              className="heart"
+                              aria-label="Save item"
+                              onClick={() => {
+                                const a = stars.includes(p.sku)
+                                  ? stars.filter((s) => s !== p.sku)
+                                  : [...stars, p.sku];
+                                star(a);
+                                localStorage.setItem(
+                                  "stars" + data.id,
+                                  JSON.stringify(a),
+                                );
+                              }}
+                            >
+                              <Heart
+                                fill={
+                                  stars.includes(p.sku)
+                                    ? "currentColor"
+                                    : "none"
+                                }
+                              />
+                            </button>
+                          )}
+                          <b>{p.name}</b>
+                          <small>
+                            {expired ? "Expired" : p.qty + " available"}
+                          </small>
+                          <section>
+                            {money(p.price)}
+                            <button
+                              disabled={expired || p.qty < 1}
+                              onClick={() => adjust(p, 1)}
+                            >
+                              + Add
+                            </button>
+                          </section>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  {!matching.length && <p>No products found.</p>}
+                  {matching.length > 100 && (
+                    <p>Showing 100 items. Choose a category to see more.</p>
+                  )}
+                </section>
+                <article className="basket">
+                  <h3>
+                    <ShoppingBag /> {customer ? "Your basket" : "Current bill"}
+                  </h3>
+                  {!selected.length && <p>Add an item to start.</p>}
+                  {selected.map((p) => (
+                    <section key={p.sku}>
+                      <b>
+                        {p.name}
+                        <br />
+                        {money(p.price * cart[p.sku])}
+                      </b>
+                      <div className="row">
+                        <button onClick={() => adjust(p, -1)}>−</button>
+                        {cart[p.sku]}
+                        <button onClick={() => adjust(p, 1)}>+</button>
+                      </div>
+                    </section>
+                  ))}
+                  <form
+                    onSubmit={(e) => {
+                      const f = form(e);
+                      key.current ||= crypto.randomUUID();
+                      post("sales", {
+                        ...f,
+                        id: key.current,
+                        items: selected.map((p) => ({
+                          sku: p.sku,
+                          qty: cart[p.sku],
+                        })),
+                        discount: off,
+                        expected: total,
+                        reserve: f.reserve === "on",
+                        cash: Math.round(+(f.cash || 0) * 100),
+                        coupon,
+                      });
+                    }}
+                  >
+                    {customer ? (
+                      <>
+                        <input
+                          required
+                          minLength={6}
+                          name="address"
+                          placeholder="Delivery address"
+                        />
+                        <input
+                          value={coupon}
+                          placeholder="Coupon code"
+                          onChange={(e) => code(e.target.value.toUpperCase())}
+                        />
+                        <input type="hidden" name="payment" value="COD" />
+                      </>
+                    ) : (
+                      <>
+                        <label>
+                          Discount %
+                          <input
+                            type="number"
+                            min="0"
+                            max="50"
+                            value={off}
+                            onChange={(e) => discount(+e.target.value)}
+                          />
+                        </label>
+                        <select
+                          name="payment"
+                          value={pay}
+                          onChange={(e) => payment(e.target.value)}
+                        >
+                          <option>Cash + UPI</option>
+                          <option>Cash</option>
+                          <option>UPI</option>
+                          <option>Card</option>
+                        </select>
+                        {pay === "Cash + UPI" && (
+                          <input
+                            name="cash"
+                            required
+                            type="number"
+                            step=".01"
+                            placeholder="Cash portion ₹"
+                          />
+                        )}
+                        <label>
+                          <span>
+                            <input name="reserve" type="checkbox" /> Reserve for
+                            offline checkout
+                          </span>
+                        </label>
+                        <button
+                          id="hold"
+                          type="button"
+                          onClick={() => {
+                            hold(cart);
+                            fill(held);
+                            key.current = "";
+                          }}
+                        >
+                          {Object.values(held).some(Boolean)
+                            ? "Resume held bill"
+                            : "Hold bill"}{" "}
+                          · F8
+                        </button>
+                      </>
+                    )}
+                    <hr />
+                    <section>
+                      Tax included<strong>{money(total)}</strong>
+                    </section>
+                    <button
+                      id="checkout"
+                      className="primary"
+                      disabled={!total || busy}
+                    >
+                      {customer
+                        ? "Order • Pay on delivery"
+                        : "Submit bill · F9"}
+                      <ArrowRight />
+                    </button>
+                  </form>
+                </article>
+              </div>
+            )}
+            {page === "Inventory" && (
+              <>
+                <div className="row">
+                  {finder}
+                  <button
+                    className={low ? "active" : ""}
+                    onClick={() => flag(!low)}
+                  >
+                    Low stock
+                  </button>
+                  <button onClick={() => save(products)}>Export CSV</button>
+                </div>
+                <article>
+                  <details>
+                    <summary>Purchase orders</summary>
+                    <form
+                      className="inline"
+                      onSubmit={(e) => {
+                        const f = form(e);
+                        post("purchases", { ...f, qty: +f.qty });
+                      }}
+                    >
+                      <select name="supplier" required>
+                        {events
+                          .filter((e) => e.kind === "Supplier")
+                          .map((s) => (
+                            <option key={s.id}>{s.label}</option>
+                          ))}
+                      </select>
+                      <select name="sku" required>
+                        {products.map((p) => (
+                          <option key={p.sku} value={p.sku}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        name="qty"
+                        type="number"
+                        required
+                        min="1"
+                        placeholder="Units"
+                      />
+                      <button>Create order</button>
+                    </form>
+                    {events
+                      .filter((e) => e.kind === "Purchase")
+                      .map((e) => {
+                        const o = JSON.parse(e.label);
+                        return (
+                          <section key={e.id}>
+                            {o.supplier} · {o.sku} × {e.amount}
+                            <button
+                              onClick={() =>
+                                post("purchases", { receive: e.id })
+                              }
+                            >
+                              Receive
+                            </button>
+                          </section>
+                        );
+                      })}
+                  </details>
+                  <Import
+                    submit={(row) =>
+                      request(api("stock"), row).finally(() => load(branch))
+                    }
+                  />
+                  <details>
+                    <summary>Add product</summary>
+                    <form
+                      className="inline"
+                      onSubmit={(e) => {
+                        const f = form(e);
+                        post("stock", {
+                          ...f,
+                          qty: +f.qty,
+                          price: Math.round(+f.price * 100),
+                          cost: Math.round(+f.cost * 100),
+                          tax: +f.tax,
+                          expiry: f.expiry || undefined,
+                        });
+                      }}
+                    >
+                      {[
+                        "sku",
+                        "name",
+                        "category",
+                        "qty",
+                        "price",
+                        "cost",
+                        "tax",
+                        "expiry",
+                      ].map((k, i) => (
+                        <label key={k}>
+                          {k}
+                          {i === 4 || i === 5 ? " ₹" : ""}
+                          <input
+                            name={k}
+                            required={i < 7}
+                            type={i < 3 ? "text" : i === 7 ? "date" : "number"}
+                            step="any"
+                          />
+                        </label>
+                      ))}
+                      <button className="primary">Save product</button>
+                    </form>
+                  </details>
+                  {matching.map((p) => (
+                    <details key={p.sku}>
+                      <summary>
+                        {p.icon} {p.name} · {money(p.price)}{" "}
+                        <b className={p.qty < 10 ? "urgent" : ""}>
+                          {p.qty} units
+                        </b>
+                      </summary>
+                      <p>
+                        {p.sku} · Expiry {p.expiry?.slice(0, 10) || "—"}
+                      </p>
+                      <form
+                        className="inline"
+                        onSubmit={(e) => {
+                          const f = form(e);
+                          post("stock", {
+                            sku: p.sku,
+                            qty: +f.qty,
+                            target: +f.target || undefined,
+                            price: Math.round(+f.price * 100),
+                          });
+                        }}
+                      >
+                        <label>
+                          Change (+/−)
+                          <input type="number" name="qty" defaultValue="0" />
+                        </label>
+                        <label>
+                          Price ₹
+                          <input
+                            type="number"
+                            name="price"
+                            step=".01"
+                            defaultValue={p.price / 100}
+                          />
+                        </label>
+                        <select name="target">
+                          <option value="">Adjust here</option>
+                          {data.stores
+                            .filter(
+                              (s: Row) =>
+                                s.id !== branch &&
+                                s.org ===
+                                  data.stores.find((v: Row) => v.id === branch)
+                                    .org,
+                            )
+                            .map((s: Row) => (
+                              <option key={s.id} value={s.id}>
+                                Send to {s.name}
+                              </option>
+                            ))}
+                        </select>
+                        <button className="primary">Apply</button>
+                      </form>
+                    </details>
+                  ))}
+                </article>
+              </>
+            )}
+            {["Orders", "Delivery"].includes(page) && (
+              <article>
+                <section>
+                  <h3>Recent orders</h3>
+                  <button
+                    onClick={() =>
+                      save(
+                        orders.map(
+                          ({ id, created, status, total, payment }) => ({
+                            id,
+                            created,
+                            status,
+                            totalPaise: total,
+                            payment,
+                          }),
+                        ),
+                      )
+                    }
+                  >
+                    Export CSV
+                  </button>
+                </section>
+                {!orders.length && <p>No orders yet.</p>}
+                {orders.map((s) => {
+                  const step = (status: string) => (
+                    <button
+                      key={status}
+                      disabled={busy}
+                      onClick={() =>
+                        post("status", {
+                          id: s.id,
+                          status,
+                          otp:
+                            status === "Delivered"
+                              ? prompt("Enter customer OTP") || ""
+                              : undefined,
+                        })
+                      }
+                    >
+                      {status === "On route" ? "Accept pickup" : status}
+                    </button>
+                  );
+                  return (
+                    <details key={s.id}>
+                      <summary>
+                        #{s.id.slice(-9)} ·{" "}
+                        {new Date(s.created).toLocaleString("en-IN")} ·{" "}
+                        {money(s.total)} <b>{s.status}</b>
+                      </summary>
+                      {s.status === "Reserved" && s.actor === data.id && (
+                        <div className="row">
+                          <button
+                            onClick={async () => {
+                              if (navigator.onLine) {
+                                await post("status", {
+                                  id: s.id,
+                                  status: "Paid",
+                                });
+                                return;
+                              }
+                              await storeValue(
+                                "paid:" + branch + ":" + data.id + ":" + s.id,
+                                true,
+                              );
+                              say(
+                                "Payment queued. Reconnect this device to sync.",
+                              );
+                            }}
+                          >
+                            Record payment
+                          </button>
+                          {step("Cancelled")}
+                        </div>
+                      )}
+                      {s.location && (
+                        <a
+                          href={
+                            "https://www.openstreetmap.org/?mlat=" +
+                            s.location.split(",")[0] +
+                            "&mlon=" +
+                            s.location.split(",")[1]
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Last shared position
+                        </a>
+                      )}
+                      {rider && s.status === "On route" && (
+                        <button
+                          onClick={() =>
+                            navigator.geolocation.getCurrentPosition(
+                              (p) =>
+                                post("service", {
+                                  id: s.id,
+                                  location: [
+                                    p.coords.latitude,
+                                    p.coords.longitude,
+                                  ],
+                                }),
+                              () => say("Location unavailable"),
+                            )
+                          }
+                        >
+                          Share current position
+                        </button>
+                      )}
+                      {s.ticket && (
+                        <p>
+                          Support · {s.ticket} — {s.reply || "Awaiting reply"}
+                        </p>
+                      )}
+                      {s.rating > 0 && (
+                        <p>
+                          {s.rating}/5 · {s.feedback}
+                        </p>
+                      )}
+                      {s.address && (
+                        <p>
+                          <MapPin />
+                          {s.address}
+                        </p>
+                      )}
+                      {s.otp && s.status === "On route" && (
+                        <h3>Delivery OTP {s.otp}</h3>
+                      )}
+                      <div className="row">
+                        <button onClick={() => print(s)}>
+                          <ReceiptText />
+                          Receipt
+                        </button>
+                        {customer && s.status === "Delivered" && (
+                          <button
+                            onClick={() => {
+                              const rating = Number(
+                                prompt("Rate your order from 1 to 5"),
+                              );
+                              if (rating)
+                                post("service", {
+                                  id: s.id,
+                                  rating,
+                                  feedback: prompt("Review") || "",
+                                });
+                            }}
+                          >
+                            Review
+                          </button>
+                        )}
+                        {customer && (
+                          <button
+                            onClick={() => {
+                              const ticket = prompt("Describe your issue");
+                              if (ticket) post("service", { id: s.id, ticket });
+                            }}
+                          >
+                            Support
+                          </button>
+                        )}
+                        {s.ticket && !customer && !rider && (
+                          <button
+                            onClick={() => {
+                              const reply = prompt("Reply to customer");
+                              if (reply) post("service", { id: s.id, reply });
+                            }}
+                          >
+                            Reply
+                          </button>
+                        )}
+                        {customer && (
+                          <button
+                            onClick={() => {
+                              fill(
+                                Object.fromEntries(
+                                  s.lines.map((l: Row) => [l.sku, l.qty]),
+                                ),
+                              );
+                              show("Shop");
+                            }}
+                          >
+                            Reorder
+                          </button>
+                        )}
+                        {s.status === "Placed" && !rider && step("Cancelled")}
+                        {!customer &&
+                          !rider &&
+                          s.status === "Placed" &&
+                          step("Packed")}
+                        {rider && s.status === "Packed" && step("On route")}
+                        {rider && s.status === "On route" && step("Delivered")}
+                        {manager &&
+                          ["Paid", "Delivered"].includes(s.status) &&
+                          step("Refunded")}
+                      </div>
+                    </details>
+                  );
+                })}
+              </article>
+            )}
+            {page === "Ledger" && (
+              <>
+                <article>
+                  <h3>Digital khata</h3>
+                  <form
+                    className="inline"
+                    onSubmit={(e) => {
+                      const f = form(e);
+                      post("ledger", {
+                        ...f,
+                        amount: Math.round(+f.amount * 100),
+                      });
+                    }}
+                  >
+                    <select name="kind">
+                      {["Credit", "Repayment", "Expense", "Supplier"].map(
+                        (k) => (
+                          <option key={k}>{k}</option>
+                        ),
+                      )}
+                    </select>
+                    <input
+                      name="label"
+                      required
+                      placeholder="Account or description"
+                    />
+                    <input
+                      type="number"
+                      name="amount"
+                      required
+                      min="0"
+                      step=".01"
+                      placeholder="Amount ₹"
+                    />
+                    <button className="primary">Record</button>
+                  </form>
+                  {Object.entries(balances).map(([name, value]) => (
+                    <section key={name}>
+                      {name}
+                      <strong>{money(value)}</strong>
+                    </section>
+                  ))}
+                </article>
+                <article>
+                  <section>
+                    <h3>Activity</h3>
+                    <button onClick={() => save(events)}>Export CSV</button>
+                  </section>
+                  {events.map((e) => (
+                    <section key={e.id}>
+                      <div>
+                        {e.kind} · {e.label}
+                        <small>
+                          {e.actor} · {new Date(e.created).toLocaleString()}
+                        </small>
+                      </div>
+                      {/Stock|Transfer|Purchase|Received/.test(e.kind)
+                        ? e.amount + " units"
+                        : money(e.amount)}
+                    </section>
+                  ))}
+                </article>
+              </>
+            )}
+            {page === "Users" && (
+              <article>
+                {data.users.map((u: Row) => (
+                  <section key={u.id}>
+                    {u.id} · {u.role}
+                    <button
+                      disabled={u.id === data.id}
+                      onClick={() =>
+                        post("users", { id: u.id, active: !u.active })
+                      }
+                    >
+                      {u.active ? "Suspend" : "Activate"}
+                    </button>
+                  </section>
+                ))}
+              </article>
+            )}
+            {page === "Settings" && (
+              <article>
+                <h3>Preferences</h3>
+                <section>Dark mode{toggle}</section>
+                <section>
+                  Navigation language
+                  <select
+                    value={lang}
+                    onChange={(e) => {
+                      language(e.target.value);
+                      localStorage.language = e.target.value;
+                    }}
+                  >
+                    {["English", "हिन्दी", "मराठी"].map((l) => (
+                      <option key={l}>{l}</option>
+                    ))}
+                  </select>
+                </section>
+                <p>
+                  Signed in as {data.id} · {role}
+                </p>
+              </article>
+            )}
+          </main>
+        </div>
+      )}
+      {receipt && (
+        <div className="overlay">
+          <article>
+            <h2>KiranaOS • Invoice</h2>
+            {receipt.id}
+            <p>
+              {new Date(receipt.created).toLocaleString()} · {receipt.payment} ·{" "}
+              {receipt.status}
+            </p>
+            {receipt.cash > 0 && (
+              <p>
+                Cash {money(receipt.cash)} · UPI{" "}
+                {money(receipt.total - receipt.cash)}
+              </p>
+            )}
+            {receipt.lines.map((l: Row, i: number) => (
+              <section key={i}>
+                {l.name} × {l.qty}
+                <b>{money(l.qty * l.price)}</b>
+              </section>
+            ))}
+            <section>Discount {money(receipt.discount)}</section>
+            <section>Included tax {money(receipt.tax)}</section>
+            <section>
+              Total <strong>{money(receipt.total)}</strong>
+            </section>
+            <div className="row">
+              <button onClick={() => print(undefined)}>Close</button>
+              <button
+                className="primary"
+                id="print"
+                onClick={() => window.print()}
+              >
+                <Printer /> Print / Save PDF
+              </button>
+            </div>
+          </article>
+        </div>
+      )}
+    </div>
+  );
+}
+function Overview({
+  a,
+  products,
+  events,
+}: {
+  a: Row;
+  products: Row[];
+  events: Row[];
+}) {
+  const [span, range] = useState(30);
+  const chart = a.chart.slice(-span);
+  const restock = products
+    .map(
+      (p) =>
+        ({
+          ...p,
+          need: Math.max(
+            0,
+            Math.ceil(((a.units[p.name] || 0) * 7) / 30) - p.qty,
+          ),
+        }) as Row,
+    )
+    .filter((p) => p.need)
+    .sort((a, b) => b.need - a.need);
+  return (
+    <>
+      <div className="metrics">
+        {[
+          ["Sales today", money(chart.at(-1).sales * 100)],
+          ["Expected today¹", money(a.expected)],
+          ["Gross profit · 366d", money(a.margin)],
+          ["Low stock", products.filter((p) => p.qty < 10).length],
+        ].map(([k, v]) => (
+          <article key={k}>
+            <small>{k}</small>
+            <strong>{v}</strong>
+          </article>
+        ))}
+      </div>
+      <div className="pair">
+        <article>
+          <section>
+            <h3>Revenue · ₹</h3>
+            <select value={span} onChange={(e) => range(+e.target.value)}>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </section>
+          <ResponsiveContainer width="100%" height={230}>
+            <AreaChart data={chart}>
+              <XAxis
+                dataKey="day"
+                tickFormatter={(d) => d.slice(5)}
+                tick={{ fontSize: 11 }}
+              />
+              <Tooltip />
+              <Area
+                type="monotone"
+                dataKey="sales"
+                fill="#61da9c"
+                stroke="#059669"
+                strokeWidth={3}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+          <small>
+            ¹ Random forest · 7-day backtest mean absolute error {money(a.mae)}
+          </small>
+        </article>
+        <article>
+          <h3>Branch sales · all time</h3>
+          {a.comparison.map((b: Row) => (
+            <section key={b.name}>
+              {b.name}
+              <b>{money(b.revenue)}</b>
+            </section>
+          ))}
+          <h3>Channel · 366d</h3>
+          {Object.keys(a.channels).map((k) => (
+            <section key={k}>
+              {k}
+              <b>{money(a.channels[k])}</b>
+            </section>
+          ))}
+        </article>
+      </div>
+      <div className="pair">
+        <article>
+          <h3>Replenish for 7 days</h3>
+          <small>Based on the past 30 days</small>
+          {!restock.length && <p>Current stock covers expected demand.</p>}
+          {restock.slice(0, 8).map((p) => (
+            <section key={p.sku}>
+              {p.name}
+              <b>+{p.need}</b>
+            </section>
+          ))}
+          <h3>Expiry watch · 72 hours</h3>
+          {products
+            .filter(
+              (p) =>
+                p.qty &&
+                p.expiry &&
+                Date.parse(p.expiry) < Date.now() + 259200000,
+            )
+            .slice(0, 6)
+            .map((p) => (
+              <section key={p.sku}>
+                {p.name}
+                <b>{p.expiry.slice(0, 10)}</b>
+              </section>
+            ))}
+        </article>
+        <article>
+          <h3>Frequently bought together</h3>
+          {a.pairs.map(([pair, n]: any) => (
+            <section key={pair.join()}>
+              {pair.join(" + ")}
+              <b>{n}×</b>
+            </section>
+          ))}
+          <h3>Customer segments</h3>
+          <p>
+            Average spend per group ·{" "}
+            {a.segments.join(" / ₹") || "Insufficient data"} INR
+          </p>
+          <h3>Unusual sales dates</h3>
+          <p>{a.anomalies.slice(-4).join(", ") || "None flagged"}</p>
+        </article>
+      </div>
+    </>
+  );
+}
