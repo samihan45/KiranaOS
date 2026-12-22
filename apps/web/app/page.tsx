@@ -298,7 +298,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       />
       <Search />
       <input
-        id="search"
+        id="search" type="search" aria-label="Product name or barcode"
         placeholder="Search products or scan barcode"
         value={q}
         onChange={(e) => search(e.target.value)}
@@ -323,7 +323,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
         F9: "checkout",
         F10: "print",
       };
-      if (e.key === "Escape") print(undefined);
+      if(e.key==="Escape"){print(undefined);return} if((e.ctrlKey||e.metaKey)&&e.key==="k"&&document.getElementById("search")){e.preventDefault();document.getElementById("search")?.focus();return}
       const el = document.getElementById(id[e.key]);
       if (el) {
         e.preventDefault();
