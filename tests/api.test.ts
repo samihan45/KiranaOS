@@ -190,3 +190,5 @@ assert.equal((await call('ledger',t,{label:'Sample',kind:'Repayment',amount:100}
 
 test("suspension invalidates an existing session immediately",async()=>{const admin=await sign('admin'),id='buyer155',t=await sign(id)
 try{await call('users',admin,{id,active:false});assert.equal((await call('workspace',t)).status,401)}finally{await call('users',admin,{id,active:true})}});
+
+test("admins cannot suspend their own account",async()=>{assert.equal((await call('users',await sign('admin'),{id:'admin',active:false})).status,403)});
