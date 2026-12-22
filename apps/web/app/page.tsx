@@ -438,7 +438,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                 const Icon = pages[t];
                 return (
                   <button
-                    key={t}
+                    key={t} aria-current={page===t?"page":undefined}
                     className={page === t ? "active" : ""}
                     onClick={() => {
                       show(t);
@@ -526,7 +526,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                       ...new Set(products.map((p) => p.category)),
                     ].map((c) => (
                       <button
-                        key={c}
+                        key={c} aria-pressed={cat===c}
                         className={cat === c ? "active" : ""}
                         onClick={() => filter(c)}
                       >
@@ -544,7 +544,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                           {customer && (
                             <button
                               className="heart"
-                              aria-label="Save item"
+                              aria-label={"Save "+p.name} aria-pressed={stars.includes(p.sku)}
                               onClick={() => {
                                 const a = stars.includes(p.sku)
                                   ? stars.filter((s) => s !== p.sku)
