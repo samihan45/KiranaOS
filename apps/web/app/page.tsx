@@ -257,7 +257,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       .filter((s) => s.status === "Delivered")
       .flatMap((s) => s.lines.map((l: Row) => l.sku)),
   );
-  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const matching = products.filter(
+  const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");const [limit,more]=useState(40); useEffect(()=>more(40),[q,cat,branch,page]);const [sort,orderBy]=useState("");const matching = products.filter(
     (p) =>
       (cat === "All" ||
         cat === p.category ||
@@ -267,6 +267,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
       normalize(p.name+" "+p.sku).includes(normalize(q)) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
+if(sort)matching.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="low"?a.price-b.price:b.price-a.price)
   const brand = (
     <strong className="brand">
       <img width="33" height="33" alt="" src="/mark.svg" />
@@ -518,8 +519,7 @@ socket.on("changed",refresh);socket.io.on("reconnect",refresh);
                       </div>
                     </div>
                   )}
-                  {finder}
-                  <div className="chips">
+<div className="row">{finder}<select aria-label="Sort products" value={sort} onChange={e=>orderBy(e.target.value)}><option value="">Default order</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name A–Z</option></select></div><div className="chips">
                     {[
                       "All",
                       ...(customer ? ["For you", "Saved", "Buy again"] : []),
