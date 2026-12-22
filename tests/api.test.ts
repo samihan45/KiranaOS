@@ -1,0 +1,151 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { amounts, db } from "../apps/api/trade";
+import { randomUUID } from "crypto";
+const base = "http://127.0.0.1:4000/api/";
+async function call(path: string, token = "", body?: any) {
+  const res = await fetch(base + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: body && JSON.stringify(body),
+  });
+  return { status: res.status, data: await res.json() };
+}
+async function sign(id: string) {
+  const r = await call("login", "", { id, password: "Kirana@2026" });
+  assert.equal(r.status, 201);
+  return r.data.token;
+}
+test("inclusive tax after discount", () =>
+  assert.deepEqual(amounts([{ tax: 5, price: 10500, qty: 2 }], 10), {
+    tax: 900,
+    total: 18900,
+    discount: 2100,
+  }));
+test("branch isolation, rollback, simultaneous checkout, retry, delivery and reversal", async () => {
+  assert.equal((await call("workspace")).status, 401);
+  const owner = await sign("owner"),
+    customer = await sign("customer"),
+    rider = await sign("rider");
+  assert.equal((await call("workspace?branch=4", owner)).status, 403);
+  assert.equal((await call("stock", customer, {})).status, 403);
+  const sku = randomUUID().slice(0, 12);
+  assert.equal(
+    (
+      await call("stock", owner, {
+        sku,
+        name: "Trial",
+        qty: 1,
+        price: 6900,
+        category: "Test",
+      })
+    ).status,
+    201,
+  );
+  const order = {
+    id: randomUUID(),
+    items: [{ sku, qty: 1 }],
+    payment: "COD",
+    address: "Test street 12",
+  };
+  assert.equal(
+    (await call("sales", customer, { ...order, items: [] })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await call("sales", customer, {
+        ...order,
+        items: [...order.items, { sku: "zz-missing", qty: 1 }],
+      })
+    ).status,
+    409,
+  );
+  const results = await Promise.all(
+    [order, { ...order, id: randomUUID() }].map((b) =>
+      call("sales", customer, b),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  const id = results.find((r) => r.status === 201)!.data.id;
+  assert.equal((await call("sales", customer, { ...order, id })).status, 201);
+  const status = (token: string, status: string, otp?: string) =>
+    call("status", token, { id, status, otp });
+  assert.equal((await status(owner, "Packed")).status, 201);
+  assert.equal((await status(rider, "On route")).status, 201);
+  assert.equal((await status(rider, "Delivered", "000000")).status, 403);
+  const s = (await call("workspace", customer)).data.orders.find(
+    (s: any) => s.id === id,
+  );
+  assert.equal((await status(rider, "Delivered", s.otp)).status, 201);
+  assert.equal((await status(owner, "Refunded")).status, 201);
+  assert.equal((await status(owner, "Refunded")).status, 403);
+  assert.equal((await db.stock.findFirstOrThrow({ where: { sku } })).qty, 1);
+  assert.equal((await call("analytics", owner)).data.chart.length, 30);
+});
+test("reserved split bill and branch transfer", async () => {
+  const owner = await sign("owner");
+  const sku = randomUUID().slice(0, 12);
+  for (const branch of [1, 2])
+    assert.equal(
+      (
+        await call("stock?branch=" + branch, owner, {
+          sku,
+          name: "Pack",
+          category: "Tea",
+          price: 10000,
+          qty: 2,
+        })
+      ).status,
+      201,
+    );
+  assert.equal(
+    (await call("stock", owner, { sku, qty: 1, target: 2 })).status,
+    201,
+  );
+  assert.equal(
+    (await db.stock.findFirstOrThrow({ where: { sku, branch: 2 } })).qty,
+    3,
+  );
+  const id = randomUUID();
+  const body = {
+    id,
+    items: [{ sku, qty: 1 }],
+    payment: "Cash + UPI",
+    reserve: true,
+    cash: 4000,
+  };
+  assert.equal(
+    (await call("sales", owner, { ...body, expected: 5 })).status,
+    409,
+  );
+  assert.equal((await call("sales", owner, body)).status, 201);
+  assert.equal(
+    (await db.sale.findUniqueOrThrow({ where: { id } })).status,
+    "Reserved",
+  );
+  assert.equal(
+    (await call("status", owner, { id, status: "Paid" })).status,
+    201,
+  );
+  assert.equal(
+    (await db.stock.findFirstOrThrow({ where: { sku, branch: 1 } })).qty,
+    0,
+  );
+});
+test("purchase receipts apply only once", async () => {
+  const token = await sign("manager");
+  const p = await call("purchases", token, {
+    supplier: "Distributor",
+    sku: "8900000000001",
+    qty: 3,
+  });
+  assert.equal(p.status, 201);
+  const r = await Promise.all(
+    [1, 2].map(() => call("purchases", token, { receive: p.data.id })),
+  );
+  assert.equal(r.filter((x) => x.status === 201).length, 1);
+});
