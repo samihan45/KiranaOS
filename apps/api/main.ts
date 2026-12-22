@@ -235,7 +235,7 @@ class Api {
         amount: z.int().min(0).max(100000000),
       })
       .parse(b);
-    return notify(
+    if(kind==="Supplier"?amount!==0:amount===0)throw new BadRequestException("Use zero for suppliers and a positive amount for financial entries");return notify(
       await db.event.create({
         data: {
           branch,
