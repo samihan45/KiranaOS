@@ -174,14 +174,14 @@ class Api {
     const { u, branch } = await context(r);
     const { id, location, rating, feedback, ticket, reply } = z
       .object({
-        id: z.string(),
+        id: z.string().min(1).max(60),
         location: z
           .tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])
           .optional(),
         rating: z.int().min(1).max(5).optional(),
         feedback: z.string().max(200).optional(),
-        ticket: z.string().min(1).max(300).optional(),
-        reply: z.string().min(1).max(300).optional(),
+        ticket: z.string().trim().min(1).max(300).optional(),
+        reply: z.string().trim().min(1).max(300).optional(),
       })
       .parse(b);
     const s = await db.sale.findFirstOrThrow({ where: { id, branch } });
