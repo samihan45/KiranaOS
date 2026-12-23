@@ -2,7 +2,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from itertools import combinations
 from fastapi import FastAPI
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sklearn.ensemble import RandomForestRegressor, IsolationForest
 from sklearn.cluster import KMeans
 from threadpoolctl import threadpool_limits
@@ -24,6 +24,12 @@ class Bill(BaseModel):
     actor: str
     channel: str
     items: list[Item] = Field(min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_tax(self):
+        if self.tax > self.total:
+            raise ValueError("Included tax cannot exceed the bill total")
+        return self
 
     @field_validator("day")
     @classmethod
