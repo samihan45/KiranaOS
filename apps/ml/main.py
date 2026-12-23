@@ -88,7 +88,7 @@ def analyse(rows: list[Bill]):
     segments, anomalies = [], []
     with threadpool_limits(limits=1):
         if len(set(map(tuple, buyers.values()))) >= 3:
-            model = KMeans(n_clusters=3, random_state=42, n_init=5).fit(list(buyers.values()))
+            model = KMeans(n_clusters=3, random_state=42, n_init=5).fit(sorted(buyers.values()))
             segments = sorted([round(x[1]*100) for x in model.cluster_centers_])
         if len(series) >= 30:
             flags = IsolationForest(random_state=42, contamination=0.03).fit_predict([[v] for v in series])
