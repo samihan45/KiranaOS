@@ -43,3 +43,11 @@ class TestAnalytics(unittest.TestCase):
         rows = [bill(i) for i in range(1, 23)]
         result = analyse(rows + [bill(0, 999999)])
         self.assertEqual((result["expected"], result["baseline"]), (1200, 0))
+
+    def test_stable_rankings(self):
+        rows = [bill(names=(name, "Milk")) for name in "GFEDCBA"]
+        first, second = analyse(rows), analyse(rows[::-1])
+        for key in ("leaders", "pairs"):
+            self.assertEqual(first[key], second[key])
+            self.assertEqual(len(first[key]), 5)
+        self.assertEqual(first["leaders"][0], ("Milk", 14))
