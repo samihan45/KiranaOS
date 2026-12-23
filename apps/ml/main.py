@@ -1,6 +1,7 @@
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from itertools import combinations
+from statistics import median
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sklearn.ensemble import RandomForestRegressor, IsolationForest
@@ -66,11 +67,13 @@ def analyse(rows: list[Bill]):
     margin = 0
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     days = [str(today-timedelta(days=i)) for i in reversed(range(366))]
+    totals = []
     volume = Counter()
     window = set(days)
     for bill in rows:
         if bill.day not in window:
             continue
+        totals.append(bill.total)
         volume[bill.day] += 1
         daily[bill.day] += bill.total
         channels[bill.channel] += bill.total
@@ -99,7 +102,8 @@ def analyse(rows: list[Bill]):
     current = sum(daily[d] for d in days[-7:])
     previous = sum(daily[d] for d in days[-14:-7])
     growth = round(100 * (current - previous) / previous, 1) if previous else None
-    return dict(growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
+    return dict(medianBillPaise=round(median(totals)) if totals else None,
+                growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 average=round(sum(daily.values()) / max(1, sum(volume.values()))),
                 baseline=baseline, margin=margin, channels=channels, segments=segments, anomalies=anomalies,
                 leaders=ranked(units), pairs=ranked(pairs), units=units, expected=expected, mae=mae)
