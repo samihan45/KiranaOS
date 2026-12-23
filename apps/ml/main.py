@@ -39,6 +39,11 @@ def forecast(y):
     return round(model.predict(features[-1:])[0]), round(error)
 
 
+def ranked(counts: Counter, limit: int = 5):
+    """Break equal sales counts alphabetically, independent of receipt order."""
+    return sorted(counts.items(), key=lambda entry: (-entry[1], entry[0]))[:limit]
+
+
 @app.post("/analyse")
 def analyse(rows: list[Bill]):
     daily, units, pairs, channels = Counter(), Counter(), Counter(), Counter()
@@ -82,4 +87,4 @@ def analyse(rows: list[Bill]):
     return dict(growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 average=round(sum(daily.values()) / max(1, sum(volume.values()))),
                 baseline=baseline, margin=margin, channels=channels, segments=segments, anomalies=anomalies,
-                leaders=units.most_common(5), pairs=pairs.most_common(5), units=units, expected=expected, mae=mae)
+                leaders=ranked(units), pairs=ranked(pairs), units=units, expected=expected, mae=mae)
