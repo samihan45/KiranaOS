@@ -102,7 +102,9 @@ def analyse(rows: list[Bill]):
     current = sum(daily[d] for d in days[-7:])
     previous = sum(daily[d] for d in days[-14:-7])
     growth = round(100 * (current - previous) / previous, 1) if previous else None
-    return dict(medianBillPaise=round(median(totals)) if totals else None,
+    peak = max(volume, key=lambda day: (volume[day], day), default=None)
+    return dict(busiestDay={"day": peak, "orders": volume[peak]} if peak else None,
+                medianBillPaise=round(median(totals)) if totals else None,
                 growth=growth, chart=[dict(day=d, orders=volume[d], sales=daily[d]/100) for d in days[-30:]],
                 average=round(sum(daily.values()) / max(1, sum(volume.values()))),
                 baseline=baseline, margin=margin, channels=channels, segments=segments, anomalies=anomalies,
