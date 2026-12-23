@@ -23,7 +23,7 @@ class Bill(BaseModel):
     tax: int = Field(ge=0)
     actor: str
     channel: str
-    items: list[Item]
+    items: list[Item] = Field(min_length=1, max_length=50)
 
     @field_validator("day")
     @classmethod
