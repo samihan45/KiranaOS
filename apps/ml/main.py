@@ -1,8 +1,8 @@
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from itertools import combinations
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sklearn.ensemble import RandomForestRegressor, IsolationForest
 from sklearn.cluster import KMeans
 from threadpoolctl import threadpool_limits
@@ -24,6 +24,13 @@ class Bill(BaseModel):
     actor: str
     channel: str
     items: list[Item]
+
+    @field_validator("day")
+    @classmethod
+    def validate_day(cls, value: str) -> str:
+        if date.fromisoformat(value).isoformat() != value:
+            raise ValueError("Use YYYY-MM-DD")
+        return value
 
 
 def forecast(y):
