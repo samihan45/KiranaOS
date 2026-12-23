@@ -51,3 +51,17 @@ class TestAnalytics(unittest.TestCase):
             self.assertEqual(first[key], second[key])
             self.assertEqual(len(first[key]), 5)
         self.assertEqual(first["leaders"][0], ("Milk", 14))
+
+    def test_invalid_receipts(self):
+        for fields in [{"day": "2026-02-30"}, {"items": []}, {"tax": 1201},
+                       {"items": bill().items * 51}]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                Bill.model_validate({**bill().model_dump(), **fields})
+
+    def test_basket_statistics(self):
+        self.assertIsNone(analyse([])["medianBillPaise"])
+        self.assertIsNone(analyse([])["busiestDay"])
+        rows = [bill(), bill(), bill(1, 50000), bill(366, 100000)]
+        result = analyse(rows)
+        self.assertEqual(result["medianBillPaise"], 1200)
+        self.assertEqual(result["busiestDay"], {"day": rows[0].day, "orders": 2})
