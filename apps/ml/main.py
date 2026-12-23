@@ -43,6 +43,8 @@ def forecast(y):
     # Backtest on the last week, then refit for the next day.
     if len(y) < 21:
         return None, None
+    if min(y) == max(y):
+        return y[0], 0
     features = [[i % 7, y[i-1], y[i-7], sum(y[i-7:i])/7]
                 for i in range(7, len(y)+1)]
     model = RandomForestRegressor(n_estimators=40, random_state=42)
