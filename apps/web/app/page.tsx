@@ -1655,15 +1655,18 @@ function Overview({
           {products
             .filter(
               (p) =>
-                p.qty &&
+                p.qty > 0 &&
                 p.expiry &&
-                Date.parse(p.expiry) < Date.now() + 259200000,
+                Date.parse(p.expiry) <= Date.now() + 259200000,
             )
-            .slice(0, 6)
+            .sort((a, b) => Date.parse(a.expiry) - Date.parse(b.expiry))
             .map((p) => (
               <section key={p.sku}>
                 {p.name}
-                <b>{p.expiry.slice(0, 10)}</b>
+                <b>
+                  {Date.parse(p.expiry) <= Date.now() ? "Expired · " : "Due · "}
+                  {p.expiry.slice(0, 10)}
+                </b>
               </section>
             ))}
         </article>
