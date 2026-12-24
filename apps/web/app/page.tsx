@@ -1630,6 +1630,14 @@ function Overview({
           </section>
           <small>Based on the past 30 days</small>
           {restock.length > 0 && (
+            <section>
+              Estimated purchase cost
+              <b>
+                {money(restock.reduce((sum, p) => sum + p.cost * p.need, 0))}
+              </b>
+            </section>
+          )}
+          {restock.length > 0 && (
             <button
               onClick={() =>
                 save(
