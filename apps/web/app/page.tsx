@@ -1513,6 +1513,7 @@ function Overview({
               {["sales", "orders"].map((m) => (
                 <button
                   key={m}
+                  aria-pressed={metric === m}
                   className={metric === m ? "active" : ""}
                   onClick={() => measure(m)}
                 >
@@ -1557,6 +1558,7 @@ function Overview({
               <Area
                 type="monotone"
                 dataKey={metric}
+                name={metric === "sales" ? "Sales (₹)" : "Orders"}
                 fill="url(#sales-fill)"
                 stroke="#059669"
                 strokeWidth={3}
