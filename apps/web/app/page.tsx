@@ -1491,7 +1491,9 @@ function Overview({
               </small>
             )}
             {k === "Gross profit · 366d" && (
-              <small>Avg bill {money(a.average)}</small>
+              <small>
+                Avg bill {money(a.average)} · Median {money(a.medianBillPaise)}
+              </small>
             )}
             {k === "Expected today¹" && <small>Based on completed days</small>}
             {k === "Low stock" && <small>Below 10 units</small>}
