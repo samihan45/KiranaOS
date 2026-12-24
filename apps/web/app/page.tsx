@@ -1463,7 +1463,8 @@ function Overview({
           ...p,
           need: Math.max(
             0,
-            Math.ceil(((a.units[p.name] || 0) * horizon) / 30) - p.qty,
+            Math.ceil(((a.units[p.name] || 0) * horizon) / 30) -
+              (p.expiry && Date.parse(p.expiry) <= Date.now() ? 0 : p.qty),
           ),
         }) as Row,
     )
