@@ -1589,6 +1589,12 @@ function Overview({
             </div>
           ))}
           <h3>Channel · 366d</h3>
+          {a.busiestDay && (
+            <section>
+              Peak day · {a.busiestDay.day}
+              <b>{a.busiestDay.orders} orders</b>
+            </section>
+          )}
           {Object.keys(a.channels).map((k) => (
             <section key={k}>
               {k}
