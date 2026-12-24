@@ -1454,6 +1454,7 @@ function Overview({
 }) {
   const [span, range] = useState(30);
   const [horizon, plan] = useState(7);
+  const [expanded, expand] = useState(false);
   const [metric, measure] = useState("sales");
   const chart = a.chart.slice(-span);
   const restock = products
@@ -1656,7 +1657,14 @@ function Overview({
             </button>
           )}
           {!restock.length && <p>Current stock covers expected demand.</p>}
-          {restock.slice(0, 8).map((p) => (
+          {restock.length > 8 && (
+            <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+              {expanded
+                ? "Show top 8"
+                : "Show all " + restock.length + " items"}
+            </button>
+          )}
+          {restock.slice(0, expanded ? restock.length : 8).map((p) => (
             <section key={p.sku}>
               {p.name}
               <b>+{p.need}</b>
