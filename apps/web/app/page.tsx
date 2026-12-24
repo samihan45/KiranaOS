@@ -1495,7 +1495,13 @@ function Overview({
                 Avg bill {money(a.average)} · Median {money(a.medianBillPaise)}
               </small>
             )}
-            {k === "Expected today¹" && <small>Based on completed days</small>}
+            {k === "Expected today¹" && (
+              <small>
+                {a.expected == null
+                  ? "Needs 21 completed days"
+                  : "Based on completed days"}
+              </small>
+            )}
             {k === "Low stock" && <small>Below 10 units</small>}
           </article>
         ))}
