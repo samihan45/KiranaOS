@@ -1605,12 +1605,17 @@ function Overview({
               <b>{a.busiestDay.orders} orders</b>
             </section>
           )}
-          {Object.keys(a.channels).map((k) => (
-            <section key={k}>
-              {k}
-              <b>{money(a.channels[k])}</b>
-            </section>
-          ))}
+          {!Object.keys(a.channels).length && (
+            <p>No completed payments in this period.</p>
+          )}
+          {Object.keys(a.channels)
+            .sort((x, y) => a.channels[y] - a.channels[x] || x.localeCompare(y))
+            .map((k) => (
+              <section key={k}>
+                {k}
+                <b>{money(a.channels[k])}</b>
+              </section>
+            ))}
         </article>
       </div>
       <div className="pair">
