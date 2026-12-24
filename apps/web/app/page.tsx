@@ -1641,7 +1641,9 @@ function Overview({
             <button
               onClick={() =>
                 save(
-                  restock.map(({ name, sku, qty, need }) => ({
+                  restock.map(({ name, sku, qty, need, cost }) => ({
+                    horizonDays: horizon,
+                    estimatedCostPaise: cost * need,
                     name,
                     sku,
                     qty,
