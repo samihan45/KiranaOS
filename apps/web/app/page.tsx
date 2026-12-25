@@ -294,18 +294,18 @@ export default function Home() {
   }
   const [query, findOrder] = useState("");
   const [state, chooseState] = useState("");
-  const visibleOrders = orders
-    .filter((s) => !state || state === s.status)
-    .filter((s) =>
-      [
-        s.id,
-        s.payment,
-        ...s.lines.flatMap((line: Row) => [line.name, line.sku]),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-    );
+  const searchedOrders = orders.filter((s) =>
+    [s.id, s.payment, ...s.lines.flatMap((line: Row) => [line.name, line.sku])]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  const statusCounts = new Map<string, number>();
+  for (const order of searchedOrders)
+    statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
+  const visibleOrders = searchedOrders.filter(
+    (s) => !state || state === s.status,
+  );
   const history = new Set(
     orders
       .filter((s) => s.status === "Delivered")
@@ -1101,13 +1101,12 @@ export default function Home() {
                   {["", ...new Set(orders.map((o) => o.status))].map((k) => (
                     <button
                       key={k}
+                      aria-pressed={state === k}
                       className={state === k ? "active" : ""}
                       onClick={() => chooseState(k)}
                     >
                       {k || "All"} ·{" "}
-                      {k
-                        ? orders.filter((s) => s.status === k).length
-                        : orders.length}
+                      {k ? (statusCounts.get(k) ?? 0) : searchedOrders.length}
                     </button>
                   ))}
                 </div>
