@@ -1030,6 +1030,12 @@ export default function Home() {
                       <button className="primary">Save product</button>
                     </form>
                   </details>
+                  <p role="status">
+                    {matching.length} SKUs ·{" "}
+                    {matching.reduce((n, p) => n + p.qty, 0)} units
+                    {" · "}Listed value{" "}
+                    {money(matching.reduce((n, p) => n + p.price * p.qty, 0))}
+                  </p>
                   {matching.map((p) => (
                     <details key={p.sku}>
                       <summary>
