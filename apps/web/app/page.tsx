@@ -72,19 +72,30 @@ async function request(path: string, data?: Row) {
 }
 function save(rows: Row[]) {
   if (!rows.length) return;
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
       [
-        [Object.keys(rows[0]), ...rows.map(Object.values)]
+        [
+          columns,
+          ...rows.map((row) =>
+            columns.map((key) =>
+              Object.prototype.hasOwnProperty.call(row, key)
+                ? (row[key] ?? "")
+                : "",
+            ),
+          ),
+        ]
           .map((row) =>
             row
               .map(
                 (v) =>
                   '"' +
-                  String(v)
-                    .replace(/^[=+@-]/, "'$&")
-                    .replaceAll('"', '""') +
+                  (typeof v === "string"
+                    ? v.replace(/^\s*[=+@-]/, "'$&")
+                    : String(v)
+                  ).replaceAll('"', '""') +
                   '"',
               )
               .join(","),
