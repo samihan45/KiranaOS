@@ -361,6 +361,7 @@ export default function Home() {
       {dark ? <Sun /> : <Moon />}
     </button>
   );
+  const [accountState, setAccountState] = useState("");
   const [activityQuery, searchActivity] = useState("");
   const activity = events.filter((event) =>
     [event.actor, event.kind, event.label]
@@ -1450,9 +1451,23 @@ export default function Home() {
                   aria-label="Search accounts"
                   placeholder="Username or role"
                 />
+                <select
+                  aria-label="Account status"
+                  value={accountState}
+                  onChange={(e) => setAccountState(e.target.value)}
+                >
+                  <option value="">All accounts</option>
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                </select>
                 {data.users
-                  .filter((u: Row) =>
-                    (u.id + " " + u.role).includes(q.trim().toLowerCase()),
+                  .filter(
+                    (u: Row) =>
+                      (!accountState ||
+                        Boolean(u.active) === (accountState === "active")) &&
+                      (u.id + " " + u.role)
+                        .toLowerCase()
+                        .includes(q.trim().toLowerCase()),
                   )
                   .map((u: Row) => (
                     <section key={u.id}>
