@@ -297,7 +297,12 @@ export default function Home() {
   const visibleOrders = orders
     .filter((s) => !state || state === s.status)
     .filter((s) =>
-      (s.id + " " + s.payment)
+      [
+        s.id,
+        s.payment,
+        ...s.lines.flatMap((line: Row) => [line.name, line.sku]),
+      ]
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
     );
@@ -1069,7 +1074,7 @@ export default function Home() {
                   <h3>Recent orders</h3>
                   <input
                     type="search"
-                    placeholder="Receipt or payment"
+                    placeholder="Receipt, payment, product or SKU"
                     aria-label="Find order"
                     value={query}
                     onChange={(e) => findOrder(e.target.value)}
