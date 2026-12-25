@@ -1351,6 +1351,21 @@ export default function Home() {
               <>
                 <article>
                   <h3>Digital khata</h3>
+                  <button
+                    disabled={!Object.values(balances).some(Boolean)}
+                    onClick={() =>
+                      save(
+                        Object.entries(balances)
+                          .filter(([, value]) => value !== 0)
+                          .map(([account, balancePaise]) => ({
+                            account,
+                            balancePaise,
+                          })),
+                      )
+                    }
+                  >
+                    Export non-zero balances
+                  </button>
                   <form
                     className="inline"
                     onSubmit={(e) => {
