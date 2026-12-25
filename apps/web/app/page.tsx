@@ -361,6 +361,13 @@ export default function Home() {
       {dark ? <Sun /> : <Moon />}
     </button>
   );
+  const [activityQuery, searchActivity] = useState("");
+  const activity = events.filter((event) =>
+    [event.actor, event.kind, event.label]
+      .join(" ")
+      .toLowerCase()
+      .includes(activityQuery.trim().toLowerCase()),
+  );
   const balances: Record<string, number> = Object.create(null);
   for (const e of events)
     if (["Repayment", "Credit"].includes(e.kind))
@@ -1386,9 +1393,24 @@ export default function Home() {
                 <article>
                   <section>
                     <h3>Activity</h3>
-                    <button onClick={() => save(events)}>Export CSV</button>
+                    <input
+                      type="search"
+                      aria-label="Search ledger activity"
+                      placeholder="Actor, type or description"
+                      value={activityQuery}
+                      onChange={(e) => searchActivity(e.target.value)}
+                    />
+                    <button
+                      disabled={!activity.length}
+                      onClick={() => save(activity)}
+                    >
+                      Export CSV
+                    </button>
                   </section>
-                  {events.map((e) => (
+                  {!activity.length && (
+                    <p role="status">No matching activity.</p>
+                  )}
+                  {activity.map((e) => (
                     <section key={e.id}>
                       <div>
                         {e.kind} · {e.label}
