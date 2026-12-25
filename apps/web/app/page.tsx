@@ -317,6 +317,7 @@ export default function Home() {
   useEffect(() => more(40), [q, cat, branch, page]);
   const [sort, orderBy] = useState("");
   const [available, availability] = useState(false);
+  const [stockFilter, filterStock] = useState("");
   const matching = products.filter(
     (p) =>
       (!available ||
@@ -328,6 +329,11 @@ export default function Home() {
         (cat === "Buy again" && history.has(p.sku)) ||
         (cat === "Saved" && stars.includes(p.sku))) &&
       normalize(p.name + " " + p.sku).includes(normalize(q)) &&
+      (page !== "Inventory" ||
+        !stockFilter ||
+        (stockFilter === "empty"
+          ? p.qty === 0
+          : p.expiry && Date.parse(p.expiry) <= Date.now())) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
   if (sort)
@@ -906,12 +912,27 @@ export default function Home() {
                 <div className="row">
                   {finder}
                   <button
+                    aria-pressed={low}
                     className={low ? "active" : ""}
                     onClick={() => flag(!low)}
                   >
                     Low stock
                   </button>
-                  <button onClick={() => save(matching)}>Export CSV</button>
+                  <select
+                    aria-label="Inventory status"
+                    value={stockFilter}
+                    onChange={(e) => filterStock(e.target.value)}
+                  >
+                    <option value="">All stock states</option>
+                    <option value="empty">Out of stock</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                  <button
+                    disabled={!matching.length}
+                    onClick={() => save(matching)}
+                  >
+                    Export CSV
+                  </button>
                 </div>
                 <article>
                   <details>
