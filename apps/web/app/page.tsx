@@ -1051,6 +1051,14 @@ export default function Home() {
                         className="inline"
                         onSubmit={(e) => {
                           const f = form(e);
+                          if (f.target && (+f.qty <= 0 || +f.qty > p.qty))
+                            return say(
+                              "Enter a positive transfer within available stock.",
+                            );
+                          if (!f.target && +f.qty < -p.qty)
+                            return say(
+                              "This adjustment would leave negative stock.",
+                            );
                           post("stock", {
                             sku: p.sku,
                             qty: +f.qty,
@@ -1061,7 +1069,12 @@ export default function Home() {
                       >
                         <label>
                           Change (+/−)
-                          <input type="number" name="qty" defaultValue="0" />
+                          <input
+                            type="number"
+                            name="qty"
+                            required
+                            defaultValue="0"
+                          />
                         </label>
                         <label>
                           Price ₹
@@ -1072,7 +1085,10 @@ export default function Home() {
                             defaultValue={p.price / 100}
                           />
                         </label>
-                        <select name="target">
+                        <select
+                          name="target"
+                          aria-label={"Stock destination for " + p.name}
+                        >
                           <option value="">Adjust here</option>
                           {data.stores
                             .filter(
