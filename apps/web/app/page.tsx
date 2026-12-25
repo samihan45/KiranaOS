@@ -1072,6 +1072,16 @@ export default function Home() {
               <article>
                 <section>
                   <h3>Recent orders</h3>
+                  <span role="status">
+                    {visibleOrders.length} orders · Face value including
+                    cancellations{" "}
+                    {money(
+                      visibleOrders.reduce(
+                        (sum, order) => sum + order.total,
+                        0,
+                      ),
+                    )}
+                  </span>
                   <input
                     type="search"
                     placeholder="Receipt, payment, product or SKU"
@@ -1080,6 +1090,7 @@ export default function Home() {
                     onChange={(e) => findOrder(e.target.value)}
                   />
                   <button
+                    disabled={!visibleOrders.length}
                     onClick={() =>
                       save(
                         visibleOrders.map(
