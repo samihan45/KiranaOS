@@ -135,6 +135,7 @@ export default function Home() {
     [coupon, code] = useState(""),
     [held, hold] = useState<Record<string, number>>({}),
     [low, flag] = useState(false);
+  const [heldDiscount, setHeldDiscount] = useState(0);
   const [pay, payment] = useState("Cash");
   const key = useRef(""),
     seq = useRef(0);
@@ -579,6 +580,8 @@ export default function Home() {
                     report(undefined);
                     fill({});
                     hold({});
+                    discount(0);
+                    setHeldDiscount(0);
                     key.current = "";
                     load(+e.target.value).catch(error);
                   }}
@@ -874,6 +877,8 @@ export default function Home() {
                           type="button"
                           onClick={() => {
                             hold(cart);
+                            setHeldDiscount(off);
+                            discount(heldDiscount);
                             fill(held);
                             key.current = "";
                           }}
