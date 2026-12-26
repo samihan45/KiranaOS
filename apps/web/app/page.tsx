@@ -1384,6 +1384,14 @@ export default function Home() {
                         {customer && (
                           <button
                             onClick={() => {
+                              if (
+                                selected.length &&
+                                !confirm(
+                                  "Replace your current basket with this order?",
+                                )
+                              )
+                                return;
+                              key.current = "";
                               fill(
                                 Object.fromEntries(
                                   s.lines.map((l: Row) => [l.sku, l.qty]),
