@@ -848,10 +848,21 @@ export default function Home() {
                           placeholder="Delivery address"
                         />
                         <input
+                          aria-label="Coupon code"
+                          aria-invalid={Boolean(coupon && !pct)}
                           value={coupon}
                           placeholder="Coupon code"
-                          onChange={(e) => code(e.target.value.toUpperCase())}
+                          onChange={(e) =>
+                            code(e.target.value.trim().toUpperCase())
+                          }
                         />
+                        {coupon && (
+                          <small role="status">
+                            {pct
+                              ? "10% discount applied"
+                              : "Unknown coupon. Clear it or enter LOCAL10."}
+                          </small>
+                        )}
                         <input type="hidden" name="payment" value="COD" />
                       </>
                     ) : (
@@ -928,7 +939,12 @@ export default function Home() {
                     <button
                       id="checkout"
                       className="primary"
-                      disabled={!total || busy || unavailable}
+                      disabled={
+                        !total ||
+                        busy ||
+                        unavailable ||
+                        Boolean(customer && coupon && !pct)
+                      }
                     >
                       {customer
                         ? "Order • Pay on delivery"
