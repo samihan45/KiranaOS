@@ -783,6 +783,13 @@ export default function Home() {
                         {p.name}
                         <br />
                         {money(p.price * cart[p.sku])}
+                        <small>
+                          {p.expiry && Date.parse(p.expiry) <= Date.now()
+                            ? "Expired · remove item"
+                            : cart[p.sku] > p.qty
+                              ? "Only " + p.qty + " available"
+                              : money(p.price) + " each"}
+                        </small>
                       </b>
                       <div className="row">
                         <button
@@ -794,6 +801,12 @@ export default function Home() {
                         {cart[p.sku]}
                         <button
                           aria-label={"Add one " + p.name}
+                          disabled={
+                            cart[p.sku] >= Math.min(100, p.qty) ||
+                            Boolean(
+                              p.expiry && Date.parse(p.expiry) <= Date.now(),
+                            )
+                          }
                           onClick={() => adjust(p, 1)}
                         >
                           +
