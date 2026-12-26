@@ -418,6 +418,7 @@ export default function Home() {
         print(undefined);
         return;
       }
+      if (document.getElementById("print") && e.key !== "F10") return;
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key === "k" &&
