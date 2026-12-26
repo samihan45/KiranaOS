@@ -1330,6 +1330,17 @@ export default function Home() {
                           {s.rating}/5 · {s.feedback}
                         </p>
                       )}
+                      {(rider ||
+                        s.status === "Placed" ||
+                        s.status === "Packed") && (
+                        <ul aria-label="Packing list">
+                          {s.lines.map((line: Row, index: number) => (
+                            <li key={index}>
+                              {line.qty} × {line.name} · {line.sku}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       {s.address && (
                         <p>
                           <MapPin />
