@@ -1635,6 +1635,19 @@ export default function Home() {
                 <b>{money(l.qty * l.price)}</b>
               </section>
             ))}
+            <section>
+              Subtotal ·{" "}
+              {receipt.lines.reduce((sum: number, l: Row) => sum + l.qty, 0)}{" "}
+              units{" "}
+              <strong>
+                {money(
+                  receipt.lines.reduce(
+                    (sum: number, l: Row) => sum + l.price * l.qty,
+                    0,
+                  ),
+                )}
+              </strong>
+            </section>
             <section>Discount {money(receipt.discount)}</section>
             <section>Included tax {money(receipt.tax)}</section>
             <section>
