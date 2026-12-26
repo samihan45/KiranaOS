@@ -1347,14 +1347,23 @@ export default function Home() {
                         {customer && s.status === "Delivered" && (
                           <button
                             onClick={() => {
-                              const rating = Number(
-                                prompt("Rate your order from 1 to 5"),
-                              );
-                              if (rating)
+                              const raw = prompt("Rate your order from 1 to 5");
+                              if (raw === null) return;
+                              const rating = Number(raw);
+                              if (
+                                !Number.isInteger(rating) ||
+                                rating < 1 ||
+                                rating > 5
+                              )
+                                return say(
+                                  "Choose a whole number from 1 to 5.",
+                                );
+                              const feedback = prompt("Review");
+                              if (feedback !== null)
                                 post("service", {
                                   id: s.id,
                                   rating,
-                                  feedback: prompt("Review") || "",
+                                  feedback: feedback.trim(),
                                 });
                             }}
                           >
