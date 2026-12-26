@@ -136,6 +136,8 @@ export default function Home() {
     [held, hold] = useState<Record<string, number>>({}),
     [low, flag] = useState(false);
   const [heldDiscount, setHeldDiscount] = useState(0);
+  const [cashInput, setCashInput] = useState("");
+  const cashPaise = Math.round(Number(cashInput) * 100);
   const [pay, payment] = useState("Cash");
   const key = useRef(""),
     seq = useRef(0);
@@ -233,6 +235,7 @@ export default function Home() {
       const r = await request(api(path), body);
       if (path === "sales") {
         fill({});
+        setCashInput("");
         discount(0);
         code("");
         key.current = "";
@@ -582,6 +585,7 @@ export default function Home() {
                     hold({});
                     discount(0);
                     setHeldDiscount(0);
+                    setCashInput("");
                     key.current = "";
                     load(+e.target.value).catch(error);
                   }}
@@ -766,6 +770,7 @@ export default function Home() {
                         onClick={() => {
                           if (confirm("Clear this basket?")) {
                             fill({});
+                            setCashInput("");
                             discount(0);
                             code("");
                             key.current = "";
@@ -879,8 +884,12 @@ export default function Home() {
                         </label>
                         <select
                           name="payment"
+                          aria-label="Payment method"
                           value={pay}
-                          onChange={(e) => payment(e.target.value)}
+                          onChange={(e) => {
+                            payment(e.target.value);
+                            setCashInput("");
+                          }}
                         >
                           <option>Cash + UPI</option>
                           <option>Cash</option>
@@ -888,13 +897,26 @@ export default function Home() {
                           <option>Card</option>
                         </select>
                         {pay === "Cash + UPI" && (
-                          <input
-                            name="cash"
-                            required
-                            type="number"
-                            step=".01"
-                            placeholder="Cash portion ₹"
-                          />
+                          <>
+                            <input
+                              key={branch}
+                              aria-label="Cash portion in rupees"
+                              min="0.01"
+                              max={(total - 1) / 100}
+                              value={cashInput}
+                              onChange={(e) => setCashInput(e.target.value)}
+                              name="cash"
+                              required
+                              type="number"
+                              step=".01"
+                              placeholder="Cash portion ₹"
+                            />
+                            <small role="status">
+                              {cashPaise > 0 && cashPaise < total
+                                ? "UPI due " + money(total - cashPaise)
+                                : "Split the total between cash and UPI."}
+                            </small>
+                          </>
                         )}
                         <label>
                           <span>
@@ -908,6 +930,7 @@ export default function Home() {
                           onClick={() => {
                             hold(cart);
                             setHeldDiscount(off);
+                            setCashInput("");
                             discount(heldDiscount);
                             fill(held);
                             key.current = "";
