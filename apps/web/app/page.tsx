@@ -798,6 +798,12 @@ export default function Home() {
                         >
                           +
                         </button>
+                        <button
+                          aria-label={"Remove all " + p.name}
+                          onClick={() => adjust(p, -cart[p.sku])}
+                        >
+                          Remove
+                        </button>
                       </div>
                     </section>
                   ))}
