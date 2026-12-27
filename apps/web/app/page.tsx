@@ -298,12 +298,19 @@ export default function Home() {
   }
   const [query, findOrder] = useState("");
   const [state, chooseState] = useState("");
-  const searchedOrders = orders.filter((s) =>
-    [s.id, s.payment, ...s.lines.flatMap((line: Row) => [line.name, line.sku])]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  const orderTerm = query.trim().toLowerCase();
+  const searchedOrders = !orderTerm
+    ? orders
+    : orders.filter((s) =>
+        [
+          s.id,
+          s.payment,
+          ...s.lines.flatMap((line: Row) => [line.name, line.sku]),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(orderTerm),
+      );
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
     statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
