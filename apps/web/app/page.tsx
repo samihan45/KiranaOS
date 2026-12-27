@@ -1305,16 +1305,19 @@ export default function Home() {
                     <button
                       key={status}
                       disabled={busy}
-                      onClick={() =>
-                        post("status", {
-                          id: s.id,
-                          status,
-                          otp:
-                            status === "Delivered"
-                              ? prompt("Enter customer OTP") || ""
-                              : undefined,
-                        })
-                      }
+                      onClick={() => {
+                        if (
+                          status === "Cancelled" &&
+                          !confirm("Cancel order #" + s.id.slice(-9) + "?")
+                        )
+                          return;
+                        const otp =
+                          status === "Delivered"
+                            ? prompt("Enter customer OTP")?.trim()
+                            : undefined;
+                        if (status === "Delivered" && !otp) return;
+                        post("status", { id: s.id, status, otp });
+                      }}
                     >
                       {status === "On route" ? "Accept pickup" : status}
                     </button>
