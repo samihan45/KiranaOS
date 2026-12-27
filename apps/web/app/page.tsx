@@ -409,10 +409,16 @@ export default function Home() {
         onKeyDown={(e) => {
           if (
             e.key === "Enter" &&
-            matching.length === 1 &&
+            !e.nativeEvent.isComposing &&
+            q.trim() &&
             page !== "Inventory"
           ) {
-            adjust(matching[0], 1);
+            const item =
+              matching.find((p) => p.sku === q.trim()) ??
+              (matching.length === 1 ? matching[0] : undefined);
+            if (!item) return;
+            e.preventDefault();
+            adjust(item, 1);
             search("");
           }
         }}
