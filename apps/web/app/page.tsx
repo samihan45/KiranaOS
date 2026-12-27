@@ -305,6 +305,7 @@ export default function Home() {
         [
           s.id,
           s.payment,
+          ...(rider ? [s.address] : []),
           ...s.lines.flatMap((line: Row) => [line.name, line.sku]),
         ]
           .join(" ")
@@ -1257,7 +1258,11 @@ export default function Home() {
                   </span>
                   <input
                     type="search"
-                    placeholder="Receipt, payment, product or SKU"
+                    placeholder={
+                      rider
+                        ? "Address, receipt, payment, product or SKU"
+                        : "Receipt, payment, product or SKU"
+                    }
                     aria-label="Find order"
                     value={query}
                     onChange={(e) => findOrder(e.target.value)}
