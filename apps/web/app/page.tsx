@@ -1035,17 +1035,33 @@ export default function Home() {
                         post("purchases", { ...f, qty: +f.qty });
                       }}
                     >
-                      <select name="supplier" required>
+                      <select
+                        name="supplier"
+                        required
+                        aria-label="Purchase supplier"
+                        defaultValue=""
+                      >
+                        <option disabled value="">
+                          Choose supplier
+                        </option>
                         {events
                           .filter((e) => e.kind === "Supplier")
                           .map((s) => (
                             <option key={s.id}>{s.label}</option>
                           ))}
                       </select>
-                      <select name="sku" required>
+                      <select
+                        name="sku"
+                        required
+                        aria-label="Purchase product"
+                        defaultValue=""
+                      >
+                        <option disabled value="">
+                          Choose product
+                        </option>
                         {products.map((p) => (
                           <option key={p.sku} value={p.sku}>
-                            {p.name}
+                            {p.name} · {p.sku} · {p.qty} in stock
                           </option>
                         ))}
                       </select>
@@ -1056,7 +1072,7 @@ export default function Home() {
                         min="1"
                         placeholder="Units"
                       />
-                      <button>Create order</button>
+                      <button disabled={busy}>Create order</button>
                     </form>
                     {events
                       .filter((e) => e.kind === "Purchase")
