@@ -1159,7 +1159,7 @@ export default function Home() {
                     {" · "}Listed value{" "}
                     {money(matching.reduce((n, p) => n + p.price * p.qty, 0))}
                   </p>
-                  {matching.map((p) => (
+                  {matching.slice(0, limit).map((p) => (
                     <details key={JSON.stringify([branch, p.sku, p.price])}>
                       <summary>
                         {p.icon} {p.name} · {money(p.price)}{" "}
@@ -1233,6 +1233,11 @@ export default function Home() {
                       </form>
                     </details>
                   ))}
+                  {matching.length > limit && (
+                    <button onClick={() => more((n) => n + 40)}>
+                      Show more stock · {matching.length - limit} remaining
+                    </button>
+                  )}
                 </article>
               </>
             )}
