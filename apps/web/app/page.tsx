@@ -1128,7 +1128,7 @@ export default function Home() {
                     {money(matching.reduce((n, p) => n + p.price * p.qty, 0))}
                   </p>
                   {matching.map((p) => (
-                    <details key={p.sku}>
+                    <details key={JSON.stringify([branch, p.sku, p.price])}>
                       <summary>
                         {p.icon} {p.name} · {money(p.price)}{" "}
                         <b className={p.qty < 10 ? "urgent" : ""}>
@@ -1172,6 +1172,8 @@ export default function Home() {
                           <input
                             type="number"
                             name="price"
+                            required
+                            min="0.01"
                             step=".01"
                             defaultValue={p.price / 100}
                           />
