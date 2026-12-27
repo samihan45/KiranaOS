@@ -353,7 +353,14 @@ export default function Home() {
           : p.expiry && Date.parse(p.expiry) <= Date.now())) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
-  if (sort)
+  const [stockSort, setStockSort] = useState("");
+  if (page === "Inventory") {
+    if (stockSort === "qty") matching.sort((a, b) => a.qty - b.qty);
+    if (stockSort === "expiry") {
+      const expiry = (p: Row) => (p.expiry ? Date.parse(p.expiry) : Infinity);
+      matching.sort((a, b) => expiry(a) - expiry(b));
+    }
+  } else if (sort)
     matching.sort((a, b) =>
       sort === "name"
         ? a.name.localeCompare(b.name)
@@ -1017,6 +1024,15 @@ export default function Home() {
                     <option value="">All stock states</option>
                     <option value="empty">Out of stock</option>
                     <option value="expired">Expired</option>
+                  </select>
+                  <select
+                    aria-label="Sort inventory"
+                    value={stockSort}
+                    onChange={(e) => setStockSort(e.target.value)}
+                  >
+                    <option value="">Default order</option>
+                    <option value="qty">Lowest quantity</option>
+                    <option value="expiry">Earliest expiry</option>
                   </select>
                   <button
                     disabled={!matching.length}
