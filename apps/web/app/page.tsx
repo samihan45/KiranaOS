@@ -329,6 +329,12 @@ export default function Home() {
   const [sort, orderBy] = useState("");
   const [available, availability] = useState(false);
   const [stockFilter, filterStock] = useState("");
+  const terms = q.trim().split(/\s+/).map(normalize).filter(Boolean);
+  function matchesProduct(p: Row) {
+    if (!terms.length) return !q.trim() || p.sku === q.trim();
+    const fields = [p.name, p.sku, p.category ?? ""].map(normalize);
+    return terms.every((term) => fields.some((field) => field.includes(term)));
+  }
   const matching = products.filter(
     (p) =>
       (!available ||
@@ -339,7 +345,7 @@ export default function Home() {
         (cat === "For you" && data?.suggestions.includes(p.sku)) ||
         (cat === "Buy again" && history.has(p.sku)) ||
         (cat === "Saved" && stars.includes(p.sku))) &&
-      normalize(p.name + " " + p.sku).includes(normalize(q)) &&
+      matchesProduct(p) &&
       (page !== "Inventory" ||
         !stockFilter ||
         (stockFilter === "empty"
@@ -396,7 +402,7 @@ export default function Home() {
       <input
         id="search"
         type="search"
-        aria-label="Product name or barcode"
+        aria-label="Product name, category or barcode"
         placeholder="Search products or scan barcode"
         value={q}
         onChange={(e) => search(e.target.value)}
