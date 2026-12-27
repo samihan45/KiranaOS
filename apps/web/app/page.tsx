@@ -1370,7 +1370,12 @@ export default function Home() {
                       )}
                       {rider && s.status === "On route" && (
                         <button
-                          onClick={() =>
+                          disabled={busy}
+                          onClick={() => {
+                            if (!navigator.geolocation)
+                              return say(
+                                "Location sharing is unavailable on this device.",
+                              );
                             navigator.geolocation.getCurrentPosition(
                               (p) =>
                                 post("service", {
@@ -1380,9 +1385,17 @@ export default function Home() {
                                     p.coords.longitude,
                                   ],
                                 }),
-                              () => say("Location unavailable"),
-                            )
-                          }
+                              (error) =>
+                                say(
+                                  error.code === 1
+                                    ? "Location permission denied. Allow location access to share."
+                                    : error.code === 3
+                                      ? "Location timed out. Try again."
+                                      : "Location unavailable",
+                                ),
+                              { timeout: 15000 },
+                            );
+                          }}
                         >
                           Share current position
                         </button>
