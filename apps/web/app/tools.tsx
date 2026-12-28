@@ -208,10 +208,19 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
                 }))
               )
                 throw Error("Check row " + (count + 2));
-              set(++count + " rows applied");
+              set(++count + " of " + rows.length + " rows applied");
             }
           } catch (e: any) {
-            set(count + " rows applied. " + e.message);
+            set(
+              count +
+                " rows applied. " +
+                e.message +
+                (count
+                  ? " Check stock before retrying. Remove the first " +
+                    count +
+                    " applied data rows from your file."
+                  : ""),
+            );
           } finally {
             run(false);
           }
