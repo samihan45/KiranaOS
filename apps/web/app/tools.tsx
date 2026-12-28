@@ -92,6 +92,20 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
         Use columns sku, name, category, qty, price, cost, tax in that order.
         Prices in rupees. Quantities add to existing stock. Up to 50 rows.
       </p>
+      <p>
+        Use unique SKUs, whole quantities (0–10,000) and whole tax percentages
+        (0–100). Price and cost must be at most ₹100,000 with up to two
+        decimals. Price must be positive.
+      </p>
+      <a
+        download="inventory-template.csv"
+        href={
+          "data:text/csv;charset=utf-8," +
+          encodeURIComponent("sku,name,category,qty,price,cost,tax\r\n")
+        }
+      >
+        Download CSV template
+      </a>
       <input
         type="file"
         disabled={running}
