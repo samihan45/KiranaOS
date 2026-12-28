@@ -50,6 +50,38 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
     </>
   );
 }
+function csvRows(source: string) {
+  const rows: string[][] = [];
+  let row: string[] = [],
+    field = "",
+    quoted = false,
+    closed = false;
+  for (let i = 0; i <= source.length; i++) {
+    const c = source[i] ?? "\n";
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (source[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (c === "," || c === "\r" || c === "\n") {
+      row.push(field);
+      field = "";
+      closed = false;
+      if (c !== ",") {
+        if (row.length > 1 || row[0].trim()) rows.push(row);
+        row = [];
+      }
+    } else if (c === '"' && !field && !closed) quoted = true;
+    else if (closed || c === '"') throw Error("Invalid CSV quotes");
+    else field += c;
+  }
+  if (quoted) throw Error("Unclosed CSV quotes");
+  return rows;
+}
 export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
   const [status, set] = useState("");
   return (
@@ -69,9 +101,11 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
           try {
             if (file.size > 1000000) throw Error("Maximum file size 1 MB");
             const rows: any[][] = [];
-            if (file.name.endsWith(".csv")) {
-              for (const row of (await file.text()).trim().split(/\r?\n/))
-                rows.push(row.split(","));
+            if (/\.csv$/i.test(file.name)) {
+              for (const row of csvRows(
+                (await file.text()).replace(/^\uFEFF/, ""),
+              ))
+                rows.push(row);
             } else {
               const { Workbook } = await import("exceljs");
               const book = new Workbook();
