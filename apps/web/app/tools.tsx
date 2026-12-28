@@ -122,14 +122,47 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
               rows.length > 50
             )
               throw Error("Check header and row limit");
+            if (!rows.length) throw Error("Add at least one product");
+            for (const [index, row] of rows.entries()) {
+              const [sku, name, category, qty, price, cost, tax] = row;
+              const validText = (v: unknown, max: number) =>
+                typeof v === "string" &&
+                v.trim().length > 0 &&
+                v.trim().length <= max;
+              const numeric = (v: unknown) =>
+                typeof v === "number"
+                  ? Number.isFinite(v)
+                  : typeof v === "string" && /^\d+(\.\d+)?$/.test(v.trim());
+              if (
+                row.length !== 7 ||
+                !validText(String(sku ?? ""), 32) ||
+                !["string", "number"].includes(typeof sku) ||
+                !validText(name, 100) ||
+                !validText(category, 40) ||
+                ![qty, price, cost, tax].every(numeric) ||
+                !Number.isInteger(+qty) ||
+                +qty < 0 ||
+                +qty > 10000 ||
+                !Number.isInteger(+tax) ||
+                +tax < 0 ||
+                +tax > 100 ||
+                +price < 0.01 ||
+                +price > 100000 ||
+                +cost < 0 ||
+                +cost > 100000
+              )
+                throw Error(
+                  "Check product or numeric limits in row " + (index + 2),
+                );
+            }
             if (!confirm("Add stock from " + rows.length + " rows?")) return;
             for (const [sku, name, category, qty, price, cost, tax] of rows) {
               if (
-                !sku ||
+                sku == null ||
                 !name ||
                 !category ||
                 !(await submit({
-                  sku: String(sku),
+                  sku: String(sku).trim(),
                   name,
                   category,
                   qty: +qty,
