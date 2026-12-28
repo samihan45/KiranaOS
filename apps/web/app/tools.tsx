@@ -83,6 +83,7 @@ function csvRows(source: string) {
   return rows;
 }
 export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
+  const [running, run] = useState(false);
   const [status, set] = useState("");
   return (
     <details>
@@ -93,10 +94,15 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
       </p>
       <input
         type="file"
+        disabled={running}
+        aria-label="Stock spreadsheet"
         accept=".xlsx,.csv"
         onChange={async (e) => {
           const file = e.target.files?.[0];
-          if (!file) return;
+          if (!file || running) return;
+          e.target.value = "";
+          run(true);
+          set("");
           let count = 0;
           try {
             if (file.size > 1000000) throw Error("Maximum file size 1 MB");
@@ -192,10 +198,12 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
             }
           } catch (e: any) {
             set(count + " rows applied. " + e.message);
+          } finally {
+            run(false);
           }
         }}
       />
-      {status}
+      <p role="status">{status}</p>
     </details>
   );
 }
