@@ -125,6 +125,12 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
             if (!rows.length) throw Error("Add at least one product");
             for (const [index, row] of rows.entries()) {
               const [sku, name, category, qty, price, cost, tax] = row;
+              for (const amount of [price, cost]) {
+                if (!/^\d+(\.\d{1,2}0*)?$/.test(String(amount).trim()))
+                  throw Error(
+                    "Use rupees with up to two decimals in row " + (index + 2),
+                  );
+              }
               const validText = (v: unknown, max: number) =>
                 typeof v === "string" &&
                 v.trim().length > 0 &&
