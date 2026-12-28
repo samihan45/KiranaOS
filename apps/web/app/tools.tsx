@@ -6,6 +6,10 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
   const [error, set] = useState("");
   useEffect(() => {
     if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") toggle(false);
+    };
+    window.addEventListener("keydown", close);
     let stop = () => {},
       done = false;
     import("@zxing/browser")
@@ -33,13 +37,15 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
       });
     return () => {
       done = true;
+      window.removeEventListener("keydown", close);
       stop();
     };
   }, [open]);
   return (
     <>
       <button
-        aria-label="Scan barcode"
+        aria-label={open ? "Stop scanning" : "Scan barcode"}
+        aria-expanded={open}
         onClick={() => {
           set("");
           toggle(!open);
@@ -48,7 +54,9 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
         <ScanBarcode />
       </button>
       {open && <video ref={video} style={{ width: 180 }} />}
-      {error}
+      <span role="status">
+        {error || (open ? "Scanning barcode. Press Escape to stop." : "")}
+      </span>
     </>
   );
 }
