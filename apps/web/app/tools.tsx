@@ -17,6 +17,7 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
             video.current!,
             (result) => {
               if (result && !done) {
+                done = true;
                 onRead(result.getText());
                 toggle(false);
               }
@@ -26,6 +27,7 @@ export function Camera({ onRead }: { onRead: (s: string) => void }) {
         stop = () => ctl.stop();
       })
       .catch(() => {
+        if (done) return;
         set("Camera unavailable. Type the barcode.");
         toggle(false);
       });
