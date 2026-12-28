@@ -123,8 +123,18 @@ export function Import({ submit }: { submit: (row: any) => Promise<any> }) {
             )
               throw Error("Check header and row limit");
             if (!rows.length) throw Error("Add at least one product");
+            const seen = new Map<string, number>();
             for (const [index, row] of rows.entries()) {
               const [sku, name, category, qty, price, cost, tax] = row;
+              const key = String(sku).trim();
+              if (seen.has(key))
+                throw Error(
+                  "Duplicate SKU in rows " +
+                    seen.get(key) +
+                    " and " +
+                    (index + 2),
+                );
+              seen.set(key, index + 2);
               for (const amount of [price, cost]) {
                 if (!/^\d+(\.\d{1,2}0*)?$/.test(String(amount).trim()))
                   throw Error(
