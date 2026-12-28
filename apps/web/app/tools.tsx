@@ -251,7 +251,10 @@ export function Nearby({
   return (
     <>
       <button
-        onClick={() =>
+        onClick={() => {
+          set("");
+          if (!navigator.geolocation)
+            return set("Location unsupported. Select a store manually.");
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const coords = [
@@ -270,8 +273,9 @@ export function Nearby({
               const s = stores
                 .filter((s) => coords[s.id])
                 .sort((a, b) => distance(a.id) - distance(b.id))[0];
+              if (!s)
+                return set("No mapped demo shops. Select a store manually.");
               if (
-                s &&
                 confirm(
                   "Switch to " +
                     s.name +
@@ -283,12 +287,13 @@ export function Nearby({
                 choose(s.id);
             },
             () => set("Location unavailable. Select a store manually."),
-          )
-        }
+            { timeout: 15000 },
+          );
+        }}
       >
         Find nearest demo shop
       </button>
-      {note}
+      <span role="status">{note}</span>
     </>
   );
 }
