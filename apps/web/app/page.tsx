@@ -1330,6 +1330,27 @@ export default function Home() {
                   ))}
                 </div>
                 {!visibleOrders.length && <p>No matching orders.</p>}
+                {!rider && visibleOrders.length > 0 && (
+                  <button
+                    onClick={() =>
+                      save(
+                        visibleOrders.flatMap((o) =>
+                          o.lines.map((l: Row) => ({
+                            receipt: o.id,
+                            status: o.status,
+                            sku: l.sku,
+                            name: l.name,
+                            qty: l.qty,
+                            unitPricePaise: l.price,
+                            beforeDiscountPaise: l.price * l.qty,
+                          })),
+                        ),
+                      )
+                    }
+                  >
+                    Export order lines
+                  </button>
+                )}
                 {visibleOrders.map((s) => {
                   const step = (status: string) => (
                     <button
