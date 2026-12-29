@@ -1574,6 +1574,22 @@ export default function Home() {
               <>
                 <article>
                   <h3>Digital khata</h3>
+                  <p>
+                    Loaded balances · Due{" "}
+                    {money(
+                      Object.values(balances).reduce(
+                        (n, v) => n + Math.max(v, 0),
+                        0,
+                      ),
+                    )}{" "}
+                    · Overpaid{" "}
+                    {money(
+                      Object.values(balances).reduce(
+                        (n, v) => n + Math.max(-v, 0),
+                        0,
+                      ),
+                    )}
+                  </p>
                   <button
                     disabled={!Object.values(balances).some(Boolean)}
                     onClick={() =>
