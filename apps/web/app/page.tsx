@@ -239,6 +239,7 @@ export default function Home() {
         findOrder("");
         chooseState("");
         setMethod("");
+        setPending(false);
         show("Orders");
       }
       say("Saved successfully");
@@ -312,9 +313,12 @@ export default function Home() {
           .toLowerCase()
           .includes(orderTerm),
       );
-  const searchedOrders = method
+  const [pending, setPending] = useState(false);
+  const results = method
     ? searchResults.filter((o) => o.payment === method)
     : searchResults;
+  const unanswered = results.filter((o) => o.ticket && !o.reply);
+  const searchedOrders = pending ? unanswered : results;
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
     statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
@@ -1249,6 +1253,17 @@ export default function Home() {
               <article>
                 <section>
                   <h3>Recent orders</h3>
+                  {!rider && (
+                    <button
+                      aria-pressed={pending}
+                      onClick={() => {
+                        setPending(!pending);
+                        chooseState("");
+                      }}
+                    >
+                      Awaiting reply · {unanswered.length}
+                    </button>
+                  )}
                   <select
                     aria-label="Filter by payment"
                     value={method}
