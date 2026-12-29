@@ -1848,6 +1848,12 @@ function Overview({
     (x, y) => y.revenue - x.revenue || x.name.localeCompare(y.name),
   );
   const peak = Math.max(1, ranked[0]?.revenue ?? 0);
+  const watch = products
+    .filter(
+      (p) =>
+        p.qty > 0 && p.expiry && Date.parse(p.expiry) <= Date.now() + 259200000,
+    )
+    .sort((x, y) => Date.parse(x.expiry) - Date.parse(y.expiry));
   const restock = products
     .map(
       (p) =>
@@ -2066,23 +2072,40 @@ function Overview({
             </section>
           ))}
           <h3>Expiry watch · 72 hours</h3>
-          {products
-            .filter(
-              (p) =>
-                p.qty > 0 &&
-                p.expiry &&
-                Date.parse(p.expiry) <= Date.now() + 259200000,
-            )
-            .sort((a, b) => Date.parse(a.expiry) - Date.parse(b.expiry))
-            .map((p) => (
-              <section key={p.sku}>
-                {p.name}
-                <b>
-                  {Date.parse(p.expiry) <= Date.now() ? "Expired · " : "Due · "}
-                  {p.expiry.slice(0, 10)}
-                </b>
-              </section>
-            ))}
+          {watch.length ? (
+            <>
+              <p>
+                {watch.reduce((n, p) => n + p.qty, 0)} units · Purchase cost{" "}
+                {money(watch.reduce((n, p) => n + p.qty * p.cost, 0))}
+              </p>
+              <button
+                onClick={() =>
+                  save(
+                    watch.map(({ sku, name, qty, expiry, cost }) => ({
+                      sku,
+                      name,
+                      qty,
+                      expiry,
+                      costPaise: qty * cost,
+                    })),
+                  )
+                }
+              >
+                Export expiry list
+              </button>
+            </>
+          ) : (
+            <p>No expired stock or upcoming expiries within 72 hours.</p>
+          )}
+          {watch.map((p) => (
+            <section key={p.sku}>
+              {p.name}
+              <b>
+                {Date.parse(p.expiry) <= Date.now() ? "Expired · " : "Due · "}
+                {p.expiry.slice(0, 10)}
+              </b>
+            </section>
+          ))}
         </article>
         <article>
           <h3>Top products · 30 days</h3>
