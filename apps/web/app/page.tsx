@@ -1839,6 +1839,11 @@ function Overview({
   const [expanded, expand] = useState(false);
   const [metric, measure] = useState("sales");
   const chart = a.chart.slice(-span);
+  const count = chart.reduce((n: number, r: Row) => n + r.orders, 0);
+  const sales = chart.reduce(
+    (n: number, r: Row) => n + Math.round(r.sales * 100),
+    0,
+  );
   const restock = products
     .map(
       (p) =>
@@ -1916,13 +1921,12 @@ function Overview({
           </section>
           <section>
             <strong>
-              {metric === "sales"
-                ? money(
-                    chart.reduce((a: number, r: Row) => a + r.sales, 0) * 100,
-                  )
-                : chart.reduce((a: number, r: Row) => a + r.orders, 0)}{" "}
-              · last {span} days
+              {metric === "sales" ? money(sales) : count} · last {span} days
             </strong>
+            <small>
+              Average bill ·{" "}
+              {count ? money(Math.round(sales / count)) : "No orders"}
+            </small>
             <button onClick={() => save(chart)}>Export trend</button>
           </section>
           <ResponsiveContainer width="100%" height={230}>
