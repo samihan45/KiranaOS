@@ -1854,6 +1854,14 @@ function Overview({
         p.qty > 0 && p.expiry && Date.parse(p.expiry) <= Date.now() + 259200000,
     )
     .sort((x, y) => Date.parse(x.expiry) - Date.parse(y.expiry));
+  const idle = products
+    .filter(
+      (p) =>
+        p.qty > 0 &&
+        !a.units[p.name] &&
+        (!p.expiry || Date.parse(p.expiry) > Date.now()),
+    )
+    .sort((x, y) => y.qty * y.cost - x.qty * x.cost);
   const restock = products
     .map(
       (p) =>
@@ -2108,6 +2116,18 @@ function Overview({
           ))}
         </article>
         <article>
+          <details>
+            <summary>No recorded sales · 30 days ({idle.length})</summary>
+            <p>
+              Unexpired stock by purchase value. Matches sales by product name.
+            </p>
+            {idle.map((p) => (
+              <section key={p.sku}>
+                {p.name} · {p.sku} × {p.qty}
+                <b>{money(p.qty * p.cost)}</b>
+              </section>
+            ))}
+          </details>
           <h3>Top products · 30 days</h3>
           {a.leaders.map(([name, n]: any) => (
             <section key={name}>
