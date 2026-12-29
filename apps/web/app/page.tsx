@@ -1609,13 +1609,21 @@ export default function Home() {
                     className="inline"
                     onSubmit={(e) => {
                       const f = form(e);
+                      f.label = f.label.trim();
+                      if (!f.label)
+                        return say("Enter an account or description");
                       post("ledger", {
                         ...f,
                         amount: Math.round(+f.amount * 100),
                       });
                     }}
                   >
-                    <select name="kind">
+                    <datalist id="accounts">
+                      {Object.keys(balances).map((label) => (
+                        <option key={label} value={label} />
+                      ))}
+                    </datalist>
+                    <select name="kind" aria-label="Entry type">
                       {["Credit", "Repayment", "Expense", "Supplier"].map(
                         (k) => (
                           <option key={k}>{k}</option>
@@ -1624,6 +1632,8 @@ export default function Home() {
                     </select>
                     <input
                       name="label"
+                      list="accounts"
+                      aria-label="Account or description"
                       required
                       placeholder="Account or description"
                     />
