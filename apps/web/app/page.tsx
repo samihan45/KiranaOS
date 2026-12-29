@@ -238,6 +238,7 @@ export default function Home() {
         key.current = "";
         findOrder("");
         chooseState("");
+        setMethod("");
         show("Orders");
       }
       say("Saved successfully");
@@ -296,7 +297,9 @@ export default function Home() {
   const [query, findOrder] = useState("");
   const [state, chooseState] = useState("");
   const orderTerm = query.trim().toLowerCase();
-  const searchedOrders = !orderTerm
+  const [method, setMethod] = useState("");
+  const methods = [...new Set<string>(orders.map((o) => o.payment))];
+  const searchResults = !orderTerm
     ? orders
     : orders.filter((s) =>
         [
@@ -309,6 +312,9 @@ export default function Home() {
           .toLowerCase()
           .includes(orderTerm),
       );
+  const searchedOrders = method
+    ? searchResults.filter((o) => o.payment === method)
+    : searchResults;
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
     statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
@@ -1243,6 +1249,18 @@ export default function Home() {
               <article>
                 <section>
                   <h3>Recent orders</h3>
+                  <select
+                    aria-label="Filter by payment"
+                    value={method}
+                    onChange={(e) => setMethod(e.target.value)}
+                  >
+                    <option value="">All payments</option>
+                    {[
+                      ...new Set([...methods, ...(method ? [method] : [])]),
+                    ].map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
                   <span role="status">
                     {visibleOrders.length} orders · Face value including
                     cancellations{" "}
