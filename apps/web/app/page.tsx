@@ -1844,6 +1844,10 @@ function Overview({
     (n: number, r: Row) => n + Math.round(r.sales * 100),
     0,
   );
+  const ranked: Row[] = [...a.comparison].sort(
+    (x, y) => y.revenue - x.revenue || x.name.localeCompare(y.name),
+  );
+  const peak = Math.max(1, ranked[0]?.revenue ?? 0);
   const restock = products
     .map(
       (p) =>
@@ -1970,7 +1974,7 @@ function Overview({
         </article>
         <article>
           <h3>Branch sales · all time</h3>
-          {a.comparison.map((b: Row) => (
+          {ranked.map((b: Row) => (
             <div key={b.name}>
               <section>
                 {b.name}
@@ -1979,7 +1983,7 @@ function Overview({
               <progress
                 aria-label={b.name}
                 style={{ width: "100%", height: 7, accentColor: "#059669" }}
-                max={Math.max(1, ...a.comparison.map((s: Row) => s.revenue))}
+                max={peak}
                 value={b.revenue}
               />
             </div>
