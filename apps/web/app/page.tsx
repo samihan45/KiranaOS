@@ -27,14 +27,11 @@ import { set as storeValue, del, keys } from "idb-keyval";
 import { io } from "socket.io-client";
 type Row = Record<string, any>;
 const base = process.env.NEXT_PUBLIC_API || "http://localhost:4000";
-const money = (v: number) =>
-  v == null
-    ? "—"
-    : (v / 100).toLocaleString("en-IN", {
-        style: "currency",
-        currency: "INR",
-        maximumFractionDigits: 2,
-      });
+const rupees = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+});
+const money = (v: number) => (v == null ? "—" : rupees.format(v / 100));
 const pages: Row = {
   Overview: ChartNoAxesCombined,
   Shop: ShoppingBag,
