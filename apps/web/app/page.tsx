@@ -194,8 +194,12 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    theme(localStorage.dark === "true");
-    language(localStorage.language || "English");
+    try {
+      theme(localStorage.dark === "true");
+      language(localStorage.language || "English");
+    } catch {
+      say("Using default preferences.");
+    }
     request("health")
       .then((r) => setDemo(r.demo))
       .catch(error);
@@ -409,7 +413,11 @@ export default function Home() {
     <button
       title="Switch theme"
       onClick={() => {
-        localStorage.dark = String(!dark);
+        try {
+          localStorage.dark = String(!dark);
+        } catch {
+          say("Theme changed for this session only.");
+        }
         theme(!dark);
       }}
     >
@@ -1775,7 +1783,11 @@ export default function Home() {
                     value={lang}
                     onChange={(e) => {
                       language(e.target.value);
-                      localStorage.language = e.target.value;
+                      try {
+                        localStorage.language = e.target.value;
+                      } catch {
+                        say("Language changed for this session only.");
+                      }
                     }}
                   >
                     {["English", "हिन्दी", "मराठी"].map((l) => (
