@@ -503,6 +503,11 @@ export default function Home() {
   );
   useEffect(() => {
     function press(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.repeat && ["F8", "F9", "F10"].includes(e.key)) {
+        e.preventDefault();
+        return;
+      }
       const id: Row = {
         F2: "search",
         F8: "hold",
