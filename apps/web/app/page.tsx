@@ -644,8 +644,17 @@ export default function Home() {
               <div className="row">
                 <select
                   aria-label="Store"
+                  disabled={busy}
                   value={branch}
                   onChange={(e) => {
+                    if (
+                      (Object.values(cart).some(Boolean) ||
+                        Object.values(held).some(Boolean)) &&
+                      !confirm(
+                        "Switch stores and discard current and held baskets?",
+                      )
+                    )
+                      return;
                     report(undefined);
                     fill({});
                     hold({});
