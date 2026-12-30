@@ -320,6 +320,16 @@ export default function Home() {
       window.removeEventListener("online", flush);
     };
   }, [branch]);
+  useEffect(() => {
+    if (!receipt) return;
+    const trigger = document.activeElement;
+    const dialog = document.getElementById("invoice");
+    dialog?.focus();
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus();
+    };
+  }, [receipt]);
   const selected = products.filter((p) => cart[p.sku] > 0);
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
   const unavailable = selected.some(
@@ -1841,7 +1851,30 @@ export default function Home() {
       )}
       {receipt && (
         <div className="overlay">
-          <article role="dialog" aria-modal="true" aria-label="Invoice">
+          <article
+            id="invoice"
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              if (e.key !== "Tab") return;
+              const buttons = e.currentTarget.querySelectorAll("button");
+              const first = buttons[0],
+                last = buttons[buttons.length - 1];
+              if (
+                e.shiftKey &&
+                (document.activeElement === first ||
+                  document.activeElement === e.currentTarget)
+              ) {
+                e.preventDefault();
+                last?.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+              }
+            }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Invoice"
+          >
             <h2>KiranaOS • Invoice</h2>
             <strong>
               {data?.stores.find((s: Row) => s.id === receipt.branch)?.name}
