@@ -211,7 +211,17 @@ export default function Home() {
     }
     socket.on("changed", refresh);
     socket.io.on("reconnect", refresh);
-    star(JSON.parse(localStorage.getItem("stars" + data?.id) || "[]"));
+    try {
+      const saved: unknown = JSON.parse(
+        localStorage.getItem("stars" + data?.id) || "[]",
+      );
+      star(
+        Array.isArray(saved) ? saved.filter((v) => typeof v === "string") : [],
+      );
+    } catch {
+      star([]);
+      say("Saved items could not be loaded.");
+    }
     return () => {
       clearTimeout(timer);
       socket.io.off("reconnect", refresh);
@@ -739,10 +749,16 @@ export default function Home() {
                                   ? stars.filter((s) => s !== p.sku)
                                   : [...stars, p.sku];
                                 star(a);
-                                localStorage.setItem(
-                                  "stars" + data.id,
-                                  JSON.stringify(a),
-                                );
+                                try {
+                                  localStorage.setItem(
+                                    "stars" + data.id,
+                                    JSON.stringify(a),
+                                  );
+                                } catch {
+                                  say(
+                                    "Saved items changed for this session only.",
+                                  );
+                                }
                               }}
                             >
                               <Heart
