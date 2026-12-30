@@ -48,17 +48,23 @@ const words: Row = {
   मराठी: "आढावा दुकान बिलिंग साठा ऑर्डर खाते वितरण सदस्य सेटिंग्ज",
 };
 async function request(path: string, data?: Row) {
+  const token = sessionStorage.token;
   const res = await fetch(base + "/api/" + path, {
     signal: AbortSignal.timeout(20000),
     method: data ? "POST" : "GET",
     headers: {
-      Authorization: "Bearer " + sessionStorage.token,
+      ...(token ? { Authorization: "Bearer " + token } : {}),
       "Content-Type": "application/json",
     },
     body: data ? JSON.stringify(data) : undefined,
   });
   const result = await res.json().catch(() => null);
-  if (res.status === 401 && sessionStorage.token && path !== "login") {
+  if (
+    res.status === 401 &&
+    token &&
+    sessionStorage.token === token &&
+    path !== "login"
+  ) {
     sessionStorage.removeItem("token");
     location.reload();
   }
