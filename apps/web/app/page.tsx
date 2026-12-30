@@ -861,16 +861,21 @@ export default function Home() {
                 {total > 0 && (
                   <button
                     className="quick primary"
-                    onClick={() =>
-                      document
-                        .getElementById("basket")
-                        ?.scrollIntoView({ block: "start" })
-                    }
+                    onClick={() => {
+                      const basket = document.getElementById("basket");
+                      basket?.focus({ preventScroll: true });
+                      basket?.scrollIntoView({ block: "start" });
+                    }}
                   >
                     View basket · {money(total)}
                   </button>
                 )}
-                <article id="basket" className="basket">
+                <article
+                  tabIndex={-1}
+                  aria-label={customer ? "Your basket" : "Current bill"}
+                  id="basket"
+                  className="basket"
+                >
                   <h3>
                     <ShoppingBag /> {customer ? "Your basket" : "Current bill"}
                   </h3>
