@@ -281,24 +281,44 @@ export default function Home() {
   useEffect(() => {
     if (!branch || !data) return;
     const prefix = "paid:" + branch + ":" + data.id + ":";
+    let stopped = false,
+      running = false;
     async function flush() {
-      for (const k of await keys()) {
-        if (typeof k === "string" && k.startsWith(prefix)) {
-          const id = k.slice(prefix.length);
+      if (stopped || running || !navigator.onLine) return;
+      running = true;
+      try {
+        let synced = 0,
+          failed = 0;
+        for (const k of await keys()) {
+          if (stopped) return;
+          if (typeof k !== "string" || !k.startsWith(prefix)) continue;
           try {
-            await request(api("status", branch), { id, status: "Paid" });
+            await request(api("status", branch), {
+              id: k.slice(prefix.length),
+              status: "Paid",
+            });
             await del(k);
-            say("Offline sale synced");
-            await load(branch);
-          } catch (e) {
-            say("Pending sale " + id.slice(-8) + " needs reconciliation");
+            synced++;
+          } catch {
+            failed++;
           }
         }
+        if (stopped) return;
+        if (synced || failed)
+          say(synced + " payments synced · " + failed + " need reconciliation");
+        if (synced) await load(branch).catch(error);
+      } catch {
+        if (!stopped) say("Cannot read queued payments. Check device storage.");
+      } finally {
+        running = false;
       }
     }
     flush();
     window.addEventListener("online", flush);
-    return () => window.removeEventListener("online", flush);
+    return () => {
+      stopped = true;
+      window.removeEventListener("online", flush);
+    };
   }, [branch]);
   const selected = products.filter((p) => cart[p.sku] > 0);
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
