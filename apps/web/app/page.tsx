@@ -57,14 +57,18 @@ async function request(path: string, data?: Row) {
     },
     body: data ? JSON.stringify(data) : undefined,
   });
-  const result = await res
-    .json()
-    .catch(() => ({ message: "Service unavailable. Please retry." }));
+  const result = await res.json().catch(() => null);
   if (res.status === 401 && sessionStorage.token && path !== "login") {
     sessionStorage.removeItem("token");
     location.reload();
   }
-  if (!res.ok) throw Error(result.message || "Try again later");
+  if (!res.ok) throw Error(result?.message || "Try again later");
+  if (result == null)
+    throw Error(
+      data
+        ? "Unexpected response. Check the record before retrying."
+        : "Service returned no data.",
+    );
   return result;
 }
 function save(rows: Row[]) {
@@ -217,7 +221,10 @@ export default function Home() {
   async function signin(body: Row, action = "login") {
     lock(true);
     try {
-      sessionStorage.token = (await request(action, body)).token;
+      const auth = await request(action, body);
+      if (typeof auth.token !== "string" || !auth.token)
+        throw Error("Sign-in response missing session token.");
+      sessionStorage.token = auth.token;
       await load();
     } catch (e) {
       error(e);
