@@ -1437,10 +1437,17 @@ export default function Home() {
                                 });
                                 return;
                               }
-                              await storeValue(
-                                "paid:" + branch + ":" + data.id + ":" + s.id,
-                                true,
-                              );
+                              try {
+                                await storeValue(
+                                  "paid:" + branch + ":" + data.id + ":" + s.id,
+                                  true,
+                                );
+                              } catch {
+                                say(
+                                  "Payment was not queued. Reconnect and check the order before retrying.",
+                                );
+                                return;
+                              }
                               say(
                                 "Payment queued. Reconnect this device to sync.",
                               );
