@@ -1092,6 +1092,11 @@ export default function Home() {
                         </label>
                         <button
                           id="hold"
+                          disabled={
+                            busy ||
+                            (!Object.values(cart).some(Boolean) &&
+                              !Object.values(held).some(Boolean))
+                          }
                           type="button"
                           onClick={() => {
                             hold(cart);
@@ -1103,7 +1108,12 @@ export default function Home() {
                           }}
                         >
                           {Object.values(held).some(Boolean)
-                            ? "Resume held bill"
+                            ? (Object.values(cart).some(Boolean)
+                                ? "Swap with held bill"
+                                : "Resume held bill") +
+                              " · " +
+                              Object.values(held).reduce((n, v) => n + v, 0) +
+                              " held units"
                             : "Hold bill"}{" "}
                           · F8
                         </button>
