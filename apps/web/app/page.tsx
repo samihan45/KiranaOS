@@ -331,6 +331,9 @@ export default function Home() {
     };
   }, [receipt]);
   const selected = products.filter((p) => cart[p.sku] > 0);
+  const missing = Object.keys(cart).filter(
+    (sku) => cart[sku] > 0 && !products.some((p) => p.sku === sku),
+  );
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
   const unavailable = selected.some(
     (p) =>
@@ -913,7 +916,28 @@ export default function Home() {
                       </button>
                     </section>
                   )}
-                  {!selected.length && <p>Add an item to start.</p>}
+                  {missing.length > 0 && (
+                    <div role="alert">
+                      Unavailable at this store · {missing.join(", ")}
+                      <button
+                        onClick={() => {
+                          key.current = "";
+                          fill(
+                            Object.fromEntries(
+                              Object.entries(cart).filter(
+                                ([sku]) => !missing.includes(sku),
+                              ),
+                            ),
+                          );
+                        }}
+                      >
+                        Remove unavailable products
+                      </button>
+                    </div>
+                  )}
+                  {!selected.length && !missing.length && (
+                    <p>Add an item to start.</p>
+                  )}
                   {selected.map((p) => (
                     <section key={p.sku}>
                       <b>
@@ -960,6 +984,7 @@ export default function Home() {
                   <form
                     onSubmit={(e) => {
                       const f = form(e);
+                      if (missing.length) return;
                       key.current ||= crypto.randomUUID();
                       post("sales", {
                         ...f,
@@ -1096,6 +1121,7 @@ export default function Home() {
                       className="primary"
                       disabled={
                         !total ||
+                        missing.length > 0 ||
                         busy ||
                         unavailable ||
                         Boolean(customer && coupon && !pct)
