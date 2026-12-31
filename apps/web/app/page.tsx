@@ -1198,7 +1198,22 @@ export default function Home() {
                     {events
                       .filter((e) => e.kind === "Purchase")
                       .map((e) => {
-                        const o = JSON.parse(e.label);
+                        let o: { supplier: string; sku: string };
+                        try {
+                          o = JSON.parse(e.label);
+                          if (
+                            typeof o?.supplier !== "string" ||
+                            typeof o?.sku !== "string"
+                          )
+                            throw Error();
+                        } catch {
+                          return (
+                            <p key={e.id} role="alert">
+                              Purchase {e.id} has invalid details. Check the
+                              ledger before receiving stock.
+                            </p>
+                          );
+                        }
                         return (
                           <section key={e.id}>
                             {o.supplier} · {o.sku} × {e.amount}
