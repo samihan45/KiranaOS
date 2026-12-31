@@ -1218,9 +1218,21 @@ export default function Home() {
                           <section key={e.id}>
                             {o.supplier} · {o.sku} × {e.amount}
                             <button
-                              onClick={() =>
-                                post("purchases", { receive: e.id })
-                              }
+                              disabled={busy}
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    "Receive " +
+                                      e.amount +
+                                      " units of " +
+                                      o.sku +
+                                      " from " +
+                                      o.supplier +
+                                      "?",
+                                  )
+                                )
+                                  post("purchases", { receive: e.id });
+                              }}
                             >
                               Receive
                             </button>
