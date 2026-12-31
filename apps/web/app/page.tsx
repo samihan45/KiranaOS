@@ -1251,7 +1251,25 @@ export default function Home() {
                             name={k}
                             required={i < 7}
                             type={i < 3 ? "text" : i === 7 ? "date" : "number"}
-                            step="any"
+                            maxLength={i < 3 ? [32, 100, 40][i] : undefined}
+                            pattern={i < 3 ? ".*\\S.*" : undefined}
+                            min={
+                              i >= 3 && i <= 6
+                                ? i === 4
+                                  ? 0.01
+                                  : 0
+                                : undefined
+                            }
+                            max={
+                              i === 3
+                                ? 10000
+                                : i === 6
+                                  ? 100
+                                  : i === 4 || i === 5
+                                    ? 100000
+                                    : undefined
+                            }
+                            step={i === 4 || i === 5 ? 0.01 : 1}
                           />
                         </label>
                       ))}
