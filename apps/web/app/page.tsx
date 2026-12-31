@@ -1504,6 +1504,17 @@ export default function Home() {
                           !confirm("Cancel order #" + s.id.slice(-9) + "?")
                         )
                           return;
+                        if (
+                          status === "Refunded" &&
+                          !confirm(
+                            "Refund " +
+                              money(s.total) +
+                              " for order #" +
+                              s.id.slice(-9) +
+                              "?",
+                          )
+                        )
+                          return;
                         const otp =
                           status === "Delivered"
                             ? prompt("Enter customer OTP")?.trim()
@@ -1512,7 +1523,11 @@ export default function Home() {
                         post("status", { id: s.id, status, otp });
                       }}
                     >
-                      {status === "On route" ? "Accept pickup" : status}
+                      {status === "On route"
+                        ? "Accept pickup"
+                        : status === "Refunded"
+                          ? "Refund"
+                          : status}
                     </button>
                   );
                   return (
