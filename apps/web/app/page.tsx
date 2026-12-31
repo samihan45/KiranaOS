@@ -984,6 +984,13 @@ export default function Home() {
                   <form
                     onSubmit={(e) => {
                       const f = form(e);
+                      if (customer) {
+                        f.address = f.address.trim();
+                        if (f.address.length < 6)
+                          return say(
+                            "Enter a delivery address of at least six characters.",
+                          );
+                      }
                       if (missing.length) return;
                       key.current ||= crypto.randomUUID();
                       post("sales", {
@@ -1007,6 +1014,8 @@ export default function Home() {
                           required
                           minLength={6}
                           name="address"
+                          autoComplete="street-address"
+                          aria-label="Delivery address"
                           placeholder="Delivery address"
                         />
                         <input
