@@ -1679,7 +1679,20 @@ export default function Home() {
                         {customer && (
                           <button
                             onClick={() => {
-                              const ticket = prompt("Describe your issue");
+                              if (
+                                s.ticket &&
+                                !confirm(
+                                  "Replace this support request and clear its previous reply?",
+                                )
+                              )
+                                return;
+                              const ticket = prompt(
+                                "Describe your issue (up to 300 characters)",
+                              )?.trim();
+                              if (ticket && ticket.length > 300)
+                                return say(
+                                  "Keep the issue within 300 characters.",
+                                );
                               if (ticket) post("service", { id: s.id, ticket });
                             }}
                           >
@@ -1689,7 +1702,14 @@ export default function Home() {
                         {s.ticket && !customer && !rider && (
                           <button
                             onClick={() => {
-                              const reply = prompt("Reply to customer");
+                              const reply = prompt(
+                                "Reply to customer (up to 300 characters)",
+                                s.reply || "",
+                              )?.trim();
+                              if (reply && reply.length > 300)
+                                return say(
+                                  "Keep the reply within 300 characters.",
+                                );
                               if (reply) post("service", { id: s.id, reply });
                             }}
                           >
