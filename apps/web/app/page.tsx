@@ -583,15 +583,26 @@ export default function Home() {
                   Username
                   <input
                     name="id"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    pattern={"[a-z0-9_\\-]{4,40}"}
+                    maxLength={40}
+                    aria-describedby="username-help"
                     required
                     minLength={4}
                     placeholder="Your username"
                   />
+                  <small id="username-help">
+                    4–40 lowercase letters, digits, underscores or hyphens
+                  </small>
                 </label>
                 <label>
                   Password
                   <input
                     name="password"
+                    maxLength={120}
+                    autoComplete={reg ? "new-password" : "current-password"}
                     type="password"
                     required
                     minLength={8}
