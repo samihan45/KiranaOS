@@ -382,6 +382,8 @@ export default function Home() {
   const statusCounts = new Map<string, number>();
   for (const order of searchedOrders)
     statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
+  const [orderLimit, setOrderLimit] = useState(25);
+  useEffect(() => setOrderLimit(25), [branch, query, state, pending, method]);
   const visibleOrders = searchedOrders.filter(
     (s) => !state || state === s.status,
   );
@@ -1538,7 +1540,7 @@ export default function Home() {
                     Export order lines
                   </button>
                 )}
-                {visibleOrders.map((s) => {
+                {visibleOrders.slice(0, orderLimit).map((s) => {
                   const step = (status: string) => (
                     <button
                       key={status}
@@ -1797,6 +1799,12 @@ export default function Home() {
                     </details>
                   );
                 })}
+                {visibleOrders.length > orderLimit && (
+                  <button onClick={() => setOrderLimit((n) => n + 25)}>
+                    Show more orders · {visibleOrders.length - orderLimit}{" "}
+                    remaining
+                  </button>
+                )}
               </article>
             )}
             {page === "Ledger" && (
