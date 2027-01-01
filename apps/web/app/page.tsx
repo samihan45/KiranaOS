@@ -467,11 +467,14 @@ export default function Home() {
   );
   const [accountState, setAccountState] = useState("");
   const [activityQuery, searchActivity] = useState("");
-  const activity = events.filter((event) =>
-    [event.actor, event.kind, event.label]
-      .join(" ")
-      .toLowerCase()
-      .includes(activityQuery.trim().toLowerCase()),
+  const [kindFilter, setKindFilter] = useState("");
+  const activity = events.filter(
+    (event) =>
+      (!kindFilter || kindFilter === event.kind) &&
+      [event.actor, event.kind, event.label]
+        .join(" ")
+        .toLowerCase()
+        .includes(activityQuery.trim().toLowerCase()),
   );
   const balances: Record<string, number> = Object.create(null);
   for (const e of events)
@@ -1965,6 +1968,18 @@ export default function Home() {
                 <article>
                   <section>
                     <h3>Activity</h3>
+                    <select
+                      aria-label="Filter activity by type"
+                      value={kindFilter}
+                      onChange={(e) => setKindFilter(e.target.value)}
+                    >
+                      <option value="">All entry types</option>
+                      {[...new Set<string>(events.map((e) => e.kind))]
+                        .sort()
+                        .map((kind) => (
+                          <option key={kind}>{kind}</option>
+                        ))}
+                    </select>
                     <input
                       type="search"
                       aria-label="Search ledger activity"
