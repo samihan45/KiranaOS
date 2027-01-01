@@ -1202,6 +1202,23 @@ export default function Home() {
                   </select>
                   <button
                     disabled={!matching.length}
+                    onClick={() =>
+                      save(
+                        matching.map((p) => ({
+                          store: branch,
+                          sku: p.sku,
+                          name: p.name,
+                          category: p.category,
+                          countedUnits: "",
+                          notes: "",
+                        })),
+                      )
+                    }
+                  >
+                    Export count sheet
+                  </button>
+                  <button
+                    disabled={!matching.length}
                     onClick={() => save(matching)}
                   >
                     Export CSV
