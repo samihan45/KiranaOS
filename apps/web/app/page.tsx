@@ -476,6 +476,7 @@ export default function Home() {
         .toLowerCase()
         .includes(activityQuery.trim().toLowerCase()),
   );
+  const [accountQuery, findAccount] = useState("");
   const balances: Record<string, number> = Object.create(null);
   for (const e of events)
     if (["Repayment", "Credit"].includes(e.kind))
@@ -1974,12 +1975,26 @@ export default function Home() {
                     />
                     <button className="primary">Record</button>
                   </form>
-                  {Object.entries(balances).map(([name, value]) => (
-                    <section key={name}>
-                      {name}
-                      <strong>{money(value)}</strong>
-                    </section>
-                  ))}
+                  <input
+                    type="search"
+                    placeholder="Find account"
+                    aria-label="Find khata account"
+                    value={accountQuery}
+                    onChange={(e) => findAccount(e.target.value)}
+                  />
+                  {Object.entries(balances)
+                    .filter(([name]) =>
+                      name
+                        .toLowerCase()
+                        .includes(accountQuery.trim().toLowerCase()),
+                    )
+                    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+                    .map(([name, value]) => (
+                      <section key={name}>
+                        {name}
+                        <strong>{money(value)}</strong>
+                      </section>
+                    ))}
                 </article>
                 <article>
                   <section>
