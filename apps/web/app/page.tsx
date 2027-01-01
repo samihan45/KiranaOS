@@ -472,6 +472,13 @@ export default function Home() {
   for (const e of events)
     if (["Repayment", "Credit"].includes(e.kind))
       balances[e.label] = (balances[e.label] || 0) + e.amount;
+  const org = data?.stores.find((store: Row) => store.id === branch)?.org;
+  const destinations: Row[] =
+    !data || org == null
+      ? []
+      : data.stores.filter(
+          (store: Row) => store.id !== branch && store.org === org,
+        );
   const finder = (
     <div className="search">
       <Camera
@@ -1413,19 +1420,11 @@ export default function Home() {
                           aria-label={"Stock destination for " + p.name}
                         >
                           <option value="">Adjust here</option>
-                          {data.stores
-                            .filter(
-                              (s: Row) =>
-                                s.id !== branch &&
-                                s.org ===
-                                  data.stores.find((v: Row) => v.id === branch)
-                                    .org,
-                            )
-                            .map((s: Row) => (
-                              <option key={s.id} value={s.id}>
-                                Send to {s.name}
-                              </option>
-                            ))}
+                          {destinations.map((s: Row) => (
+                            <option key={s.id} value={s.id}>
+                              Send to {s.name}
+                            </option>
+                          ))}
                         </select>
                         <button className="primary">Apply</button>
                       </form>
