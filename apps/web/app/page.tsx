@@ -1379,6 +1379,14 @@ export default function Home() {
                         className="inline"
                         onSubmit={(e) => {
                           const f = form(e);
+                          if (
+                            !f.target &&
+                            +f.qty === 0 &&
+                            Math.round(+f.price * 100) === p.price
+                          )
+                            return say(
+                              "Change the quantity or price before applying.",
+                            );
                           if (f.target && (+f.qty <= 0 || +f.qty > p.qty))
                             return say(
                               "Enter a positive transfer within available stock.",
@@ -1421,6 +1429,8 @@ export default function Home() {
                           <input
                             type="number"
                             name="qty"
+                            min={Math.max(-10000, -p.qty)}
+                            max={10000}
                             required
                             defaultValue="0"
                           />
@@ -1433,6 +1443,7 @@ export default function Home() {
                             required
                             min="0.01"
                             step=".01"
+                            max={100000}
                             defaultValue={p.price / 100}
                           />
                         </label>
