@@ -419,9 +419,14 @@ export default function Home() {
       matchesProduct(p) &&
       (page !== "Inventory" ||
         !stockFilter ||
-        (stockFilter === "empty"
-          ? p.qty === 0
-          : p.expiry && Date.parse(p.expiry) <= Date.now())) &&
+        (stockFilter === "due"
+          ? p.qty > 0 &&
+            p.expiry &&
+            Date.parse(p.expiry) > Date.now() &&
+            Date.parse(p.expiry) <= Date.now() + 259200000
+          : stockFilter === "empty"
+            ? p.qty === 0
+            : p.expiry && Date.parse(p.expiry) <= Date.now())) &&
       (!low || page !== "Inventory" || p.qty < 10),
   );
   const [stockSort, setStockSort] = useState("");
@@ -1184,6 +1189,7 @@ export default function Home() {
                     <option value="">All stock states</option>
                     <option value="empty">Out of stock</option>
                     <option value="expired">Expired</option>
+                    <option value="due">Expires within 72 hours</option>
                   </select>
                   <select
                     aria-label="Sort inventory"
