@@ -331,8 +331,9 @@ export default function Home() {
     };
   }, [receipt]);
   const selected = products.filter((p) => cart[p.sku] > 0);
+  const selectedSkus = new Set(selected.map((p) => p.sku));
   const missing = Object.keys(cart).filter(
-    (sku) => cart[sku] > 0 && !products.some((p) => p.sku === sku),
+    (sku) => cart[sku] > 0 && !selectedSkus.has(sku),
   );
   const pct = customer ? (coupon === "LOCAL10" ? 10 : 0) : off;
   const unavailable = selected.some(
