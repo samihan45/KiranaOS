@@ -1387,6 +1387,27 @@ export default function Home() {
                             return say(
                               "This adjustment would leave negative stock.",
                             );
+                          if (f.target) {
+                            const destination = destinations.find(
+                              (store) => store.id === Number(f.target),
+                            );
+                            if (!destination)
+                              return say("Select a valid destination.");
+                            if (
+                              !confirm(
+                                "Send " +
+                                  f.qty +
+                                  " units of " +
+                                  p.name +
+                                  " to " +
+                                  destination.name +
+                                  "? " +
+                                  (p.qty - Number(f.qty)) +
+                                  " units will remain.",
+                              )
+                            )
+                              return;
+                          }
                           post("stock", {
                             sku: p.sku,
                             qty: +f.qty,
