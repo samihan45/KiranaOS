@@ -1923,9 +1923,25 @@ export default function Home() {
                       f.label = f.label.trim();
                       if (!f.label)
                         return say("Enter an account or description");
+                      const paise = Math.round(+f.amount * 100);
+                      const due = Math.max(0, balances[f.label] ?? 0);
+                      if (
+                        f.kind === "Repayment" &&
+                        paise > due &&
+                        !confirm(
+                          "Loaded balance for " +
+                            f.label +
+                            " is " +
+                            money(due) +
+                            ". Record " +
+                            money(paise) +
+                            " anyway?",
+                        )
+                      )
+                        return;
                       post("ledger", {
                         ...f,
-                        amount: Math.round(+f.amount * 100),
+                        amount: paise,
                       });
                     }}
                   >
