@@ -1497,6 +1497,18 @@ export default function Home() {
               <article>
                 <section>
                   <h3>Recent orders</h3>
+                  {(query || method || pending || state) && (
+                    <button
+                      onClick={() => {
+                        findOrder("");
+                        setMethod("");
+                        setPending(false);
+                        chooseState("");
+                      }}
+                    >
+                      Clear order filters
+                    </button>
+                  )}
                   {!rider && (
                     <button
                       aria-pressed={pending}
@@ -1573,7 +1585,11 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-                {!visibleOrders.length && <p>No matching orders.</p>}
+                {!visibleOrders.length && (
+                  <p role="status">
+                    No matching orders. {state && "Selected status · " + state}
+                  </p>
+                )}
                 {!rider && visibleOrders.length > 0 && (
                   <button
                     onClick={() =>
