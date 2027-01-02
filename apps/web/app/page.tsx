@@ -142,6 +142,7 @@ export default function Home() {
     [coupon, code] = useState(""),
     [held, hold] = useState<Record<string, number>>({}),
     [low, flag] = useState(false);
+  const [address, setAddress] = useState("");
   const [heldDiscount, setHeldDiscount] = useState(0);
   const [cashInput, setCashInput] = useState("");
   const cashPaise = Math.round(Number(cashInput) * 100);
@@ -258,6 +259,7 @@ export default function Home() {
     try {
       const r = await request(api(path), body);
       if (path === "sales") {
+        setAddress("");
         fill({});
         setCashInput("");
         discount(0);
@@ -1039,10 +1041,17 @@ export default function Home() {
                           required
                           minLength={6}
                           name="address"
+                          maxLength={180}
+                          aria-describedby="address-limit"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
                           autoComplete="street-address"
                           aria-label="Delivery address"
                           placeholder="Delivery address"
                         />
+                        <small id="address-limit">
+                          Minimum 6 characters · {180 - address.length} left
+                        </small>
                         <input
                           aria-label="Coupon code"
                           aria-invalid={Boolean(coupon && !pct)}
