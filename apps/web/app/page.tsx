@@ -1087,6 +1087,12 @@ export default function Home() {
                           <option>UPI</option>
                           <option>Card</option>
                         </select>
+                        {pay === "Cash" && total > 0 && (
+                          <CashChange
+                            key={JSON.stringify([branch, cart, off])}
+                            total={total}
+                          />
+                        )}
                         {pay === "Cash + UPI" && (
                           <>
                             <input
@@ -2211,6 +2217,28 @@ export default function Home() {
         </div>
       )}
     </div>
+  );
+}
+function CashChange({ total }: { total: number }) {
+  const [received, setReceived] = useState("");
+  const delta = Math.round(Number(received) * 100) - total;
+  return (
+    <label>
+      Cash received ₹ (optional)
+      <input
+        type="number"
+        min={total / 100}
+        step="0.01"
+        value={received}
+        onChange={(e) => setReceived(e.target.value)}
+      />
+      {received && (
+        <small role="status">
+          {delta < 0 ? "Short by " : "Change "}
+          {money(Math.abs(delta))}
+        </small>
+      )}
+    </label>
   );
 }
 function Overview({
