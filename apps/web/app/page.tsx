@@ -2223,7 +2223,20 @@ export default function Home() {
             <strong>
               {data?.stores.find((s: Row) => s.id === receipt.branch)?.name}
             </strong>
-            {receipt.id}
+            <code>{receipt.id}</code>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(receipt.id);
+                  say("Receipt ID copied");
+                } catch {
+                  prompt("Copy receipt ID", receipt.id);
+                }
+              }}
+            >
+              Copy receipt ID
+            </button>
             <p>
               {storeTime(receipt.created)} · {receipt.payment} ·{" "}
               {receipt.status}
