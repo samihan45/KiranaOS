@@ -485,6 +485,7 @@ export default function Home() {
       {dark ? <Sun /> : <Moon />}
     </button>
   );
+  const [roleFilter, setRoleFilter] = useState("");
   const [accountState, setAccountState] = useState("");
   const [activityQuery, searchActivity] = useState("");
   const [kindFilter, setKindFilter] = useState("");
@@ -2105,9 +2106,22 @@ export default function Home() {
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
                 </select>
+                <select
+                  value={roleFilter}
+                  aria-label="Filter accounts by role"
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                >
+                  <option value="">All roles</option>
+                  {[...new Set<string>(data.users.map((u: Row) => u.role))]
+                    .sort()
+                    .map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                </select>
                 {data.users
                   .filter(
                     (u: Row) =>
+                      (!roleFilter || u.role === roleFilter) &&
                       (!accountState ||
                         Boolean(u.active) === (accountState === "active")) &&
                       (u.id + " " + u.role)
