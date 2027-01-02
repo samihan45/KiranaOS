@@ -346,6 +346,8 @@ export default function Home() {
     return a + v - Math.round((v * pct) / 100);
   }, 0);
   function adjust(p: Row, n: number) {
+    if (n > 0 && !cart[p.sku] && selected.length >= 50)
+      return say("Limit of 50 products per bill. Start a second bill.");
     if (n > 0 && (!p.qty || (p.expiry && Date.parse(p.expiry) <= Date.now()))) {
       say("Product unavailable");
       return;
@@ -919,7 +921,8 @@ export default function Home() {
                   </h3>
                   {selected.length > 0 && (
                     <section>
-                      {selected.reduce((a, p) => a + cart[p.sku], 0)} units
+                      {selected.reduce((a, p) => a + cart[p.sku], 0)} units ·{" "}
+                      {selected.length}/50 products
                       <button
                         onClick={() => {
                           if (confirm("Clear this basket?")) {
@@ -1159,6 +1162,7 @@ export default function Home() {
                       className="primary"
                       disabled={
                         !total ||
+                        selected.length > 50 ||
                         missing.length > 0 ||
                         busy ||
                         unavailable ||
