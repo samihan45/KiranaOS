@@ -27,6 +27,17 @@ import { set as storeValue, del, keys } from "idb-keyval";
 import { io } from "socket.io-client";
 type Row = Record<string, any>;
 const base = process.env.NEXT_PUBLIC_API || "http://localhost:4000";
+const storeClock = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+function storeTime(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? storeClock.format(date) + " IST"
+    : "Date unavailable";
+}
 const rupees = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -1688,8 +1699,7 @@ export default function Home() {
                   return (
                     <details key={s.id}>
                       <summary>
-                        #{s.id.slice(-9)} ·{" "}
-                        {new Date(s.created).toLocaleString("en-IN")} ·{" "}
+                        #{s.id.slice(-9)} · {storeTime(s.created)} ·{" "}
                         {money(s.total)} <b>{s.status}</b>
                       </summary>
                       {s.status === "Reserved" && s.actor === data.id && (
@@ -2066,7 +2076,7 @@ export default function Home() {
                       <div>
                         {e.kind} · {e.label}
                         <small>
-                          {e.actor} · {new Date(e.created).toLocaleString()}
+                          {e.actor} · {storeTime(e.created)}
                         </small>
                       </div>
                       {/Stock|Transfer|Purchase|Received/.test(e.kind)
@@ -2185,7 +2195,7 @@ export default function Home() {
             </strong>
             {receipt.id}
             <p>
-              {new Date(receipt.created).toLocaleString()} · {receipt.payment} ·{" "}
+              {storeTime(receipt.created)} · {receipt.payment} ·{" "}
               {receipt.status}
             </p>
             {receipt.cash > 0 && (
