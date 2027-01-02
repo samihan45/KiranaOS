@@ -413,6 +413,8 @@ export default function Home() {
     const fields = [p.name, p.sku, p.category ?? ""].map(normalize);
     return terms.every((term) => fields.some((field) => field.includes(term)));
   }
+  const savedSkus = new Set(stars);
+  const suggestedSkus = new Set(data?.suggestions ?? []);
   const matching = products.filter(
     (p) =>
       (!available ||
@@ -420,9 +422,9 @@ export default function Home() {
         (p.qty > 0 && (!p.expiry || Date.parse(p.expiry) > Date.now()))) &&
       (cat === "All" ||
         cat === p.category ||
-        (cat === "For you" && data?.suggestions.includes(p.sku)) ||
+        (cat === "For you" && suggestedSkus.has(p.sku)) ||
         (cat === "Buy again" && history.has(p.sku)) ||
-        (cat === "Saved" && stars.includes(p.sku))) &&
+        (cat === "Saved" && savedSkus.has(p.sku))) &&
       matchesProduct(p) &&
       (page !== "Inventory" ||
         !stockFilter ||
@@ -835,9 +837,9 @@ export default function Home() {
                             <button
                               className="heart"
                               aria-label={"Save " + p.name}
-                              aria-pressed={stars.includes(p.sku)}
+                              aria-pressed={savedSkus.has(p.sku)}
                               onClick={() => {
-                                const a = stars.includes(p.sku)
+                                const a = savedSkus.has(p.sku)
                                   ? stars.filter((s) => s !== p.sku)
                                   : [...stars, p.sku];
                                 star(a);
@@ -855,9 +857,7 @@ export default function Home() {
                             >
                               <Heart
                                 fill={
-                                  stars.includes(p.sku)
-                                    ? "currentColor"
-                                    : "none"
+                                  savedSkus.has(p.sku) ? "currentColor" : "none"
                                 }
                               />
                             </button>
