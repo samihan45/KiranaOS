@@ -403,9 +403,13 @@ export default function Home() {
     statusCounts.set(order.status, (statusCounts.get(order.status) ?? 0) + 1);
   const [orderLimit, setOrderLimit] = useState(25);
   useEffect(() => setOrderLimit(25), [branch, query, state, pending, method]);
+  const [queueSort, sortQueue] = useState("");
   const visibleOrders = searchedOrders.filter(
     (s) => !state || state === s.status,
   );
+  if (queueSort === "old")
+    visibleOrders.sort((a, b) => Date.parse(a.created) - Date.parse(b.created));
+  if (queueSort === "value") visibleOrders.sort((a, b) => b.total - a.total);
   const history = new Set(
     orders
       .filter((s) => s.status === "Delivered")
@@ -1546,6 +1550,18 @@ export default function Home() {
               <article>
                 <section>
                   <h3>Recent orders</h3>
+                  <select
+                    aria-label="Order sequence"
+                    value={queueSort}
+                    onChange={(e) => {
+                      sortQueue(e.target.value);
+                      setOrderLimit(25);
+                    }}
+                  >
+                    <option value="">Default order</option>
+                    <option value="old">Oldest first</option>
+                    <option value="value">Highest value first</option>
+                  </select>
                   {(query || method || pending || state) && (
                     <button
                       onClick={() => {
