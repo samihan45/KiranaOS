@@ -1052,6 +1052,17 @@ export default function Home() {
                             code(e.target.value.trim().toUpperCase())
                           }
                         />
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            code(coupon === "LOCAL10" ? "" : "LOCAL10")
+                          }
+                        >
+                          {coupon === "LOCAL10"
+                            ? "Remove coupon"
+                            : "Apply LOCAL10"}
+                        </button>
                         {coupon && (
                           <small role="status">
                             {pct
