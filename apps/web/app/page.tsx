@@ -355,7 +355,10 @@ export default function Home() {
     key.current = "";
     fill((c) => ({
       ...c,
-      [p.sku]: Math.max(0, Math.min(100, p.qty, (c[p.sku] || 0) + n)),
+      [p.sku]:
+        n < 0
+          ? Math.max(0, (c[p.sku] || 0) + n)
+          : Math.min(100, p.qty, (c[p.sku] || 0) + n),
     }));
   }
   const [query, findOrder] = useState("");
